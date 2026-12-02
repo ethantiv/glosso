@@ -780,7 +780,7 @@ final class ReaderController: ReaderPresenting {
     // MARK: Read aloud
 
     func toggleReadAloud() {
-        guard let narrator else { return }
+        guard let narrator, settings.speechEnabled else { return }
         switch readAloudState {
         case .idle:
             readIndex = -1
@@ -802,6 +802,12 @@ final class ReaderController: ReaderPresenting {
 
     func stopReadAloud() {
         if readAloudState != .idle { narrator?.stop() }
+    }
+
+    /// Shows or hides the toolbar's read-aloud group in an open window after the setting changes.
+    func speechEnabledChanged() {
+        guard let toolbar = window?.toolbar else { return }
+        toolbarProxy?.setSpeechVisible(settings.speechEnabled, in: toolbar)
     }
 
     private struct Speakable: Decodable {
@@ -975,6 +981,7 @@ final class ReaderController: ReaderPresenting {
         window.contentView = webView
         window.isReleasedWhenClosed = false
         let proxy = ReaderToolbarProxy(controller: self)
+        proxy.speechVisible = settings.speechEnabled
         let toolbar = NSToolbar(identifier: "GlossoReader")
         toolbar.delegate = proxy
         toolbar.allowsUserCustomization = false

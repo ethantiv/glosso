@@ -112,9 +112,12 @@ private struct LanguageMenus: View {
 
     var body: some View {
         LanguagePickers(store: store)
-        // Here rather than in Settings: the form is at the height `SettingsLayoutTests` allows.
-        Picker(loc("Głos czytania", "Reading voice"), selection: $store.speechVoice) {
-            ForEach(SpeechVoice.allCases, id: \.self) { Text($0.displayName).tag($0) }
+        // Both here rather than in Settings: the form is at the height `SettingsLayoutTests` allows.
+        Toggle(loc("Czytanie na głos", "Read aloud"), isOn: $store.speechEnabled)
+        if store.speechEnabled {
+            Picker(loc("Głos czytania", "Reading voice"), selection: $store.speechVoice) {
+                ForEach(SpeechVoice.allCases, id: \.self) { Text($0.displayName).tag($0) }
+            }
         }
     }
 }
@@ -222,6 +225,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let narrator = Narrator(synthesizer: speech, player: PCMStreamPlayer(), voice: { [settings] in settings.speechVoice })
         let articleReader = ReaderController(llm: llm, settings: settings, narrator: narrator)
         self.articleReader = articleReader
+        settings.onSpeechEnabledChange = { [narrator, articleReader] enabled in
+            // The controls are about to disappear, so nothing else could stop a session already playing.
+            if !enabled { narrator.stop() }
+            articleReader.speechEnabledChanged()
+        }
+        let speechEnabled: @MainActor () -> Bool = { [settings] in settings.speechEnabled }
+        let popup = TranslationPopupController()
+        popup.speechEnabled = speechEnabled
+        let translatorPopup = TranslationPopupController()
+        translatorPopup.speechEnabled = speechEnabled
         let coordinator = AppCoordinator(
             llm: llm,
             monitor: GlobalHotkeyMonitor(
@@ -230,7 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             ),
             reader: reader,
             axReader: AXSelectionReader(),
-            popup: TranslationPopupController(),
+            popup: popup,
             settings: settings,
             articleReader: articleReader,
             narrator: narrator
@@ -242,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             monitor: GlobalHotkeyMonitor(),
             reader: reader,
             axReader: AXSelectionReader(),
-            popup: TranslationPopupController(),
+            popup: translatorPopup,
             settings: settings,
             narrator: narrator
         )

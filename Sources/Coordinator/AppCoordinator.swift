@@ -211,7 +211,7 @@ final class AppCoordinator {
     // MARK: Speech
 
     func togglePopupSpeech(_ text: String) {
-        guard let narrator else { return }
+        guard let narrator, settings.speechEnabled else { return }
         if popupSpeaking {
             narrator.stop()
             return
