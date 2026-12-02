@@ -17,6 +17,7 @@ final class TranslationPopupController: TranslationPopupPresenting {
     var onSourceChange: (@MainActor () -> Void)?
     var onUndo: (@MainActor () -> Void)?
     var onToggleSpeech: (@MainActor (_ text: String) -> Void)?
+    var speechEnabled: @MainActor () -> Bool = { true }
 
     private var panel: FloatingPanel?
     /// The alternatives dropdown lives in its own child window: inside the panel it straddled the card's bottom edge,
@@ -104,6 +105,7 @@ final class TranslationPopupController: TranslationPopupPresenting {
                 guard let self else { return }
                 self.onToggleSpeech?(self.model.text)
             },
+            speechEnabled: { [weak self] in self?.speechEnabled() ?? true },
             undo: { [weak self] in
                 self?.model.undo()
                 self?.onUndo?()

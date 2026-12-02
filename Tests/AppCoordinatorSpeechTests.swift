@@ -9,9 +9,14 @@ import Testing
     private let synth = FakeSpeechSynthesizer()
     private let player = FakeSpeechPlayer()
     private let notes = Locked<[String]>([])
+    private let settings = SettingsStore(defaults: TestDefaults())
+    private let narrator: Narrator
+
+    init() {
+        narrator = Narrator(synthesizer: synth, player: player, voice: { .female })
+    }
 
     private func makeCoordinator(llm: FakeLLMClient = FakeLLMClient(events: []), popup: FakePopup) -> AppCoordinator {
-        let settings = SettingsStore(defaults: TestDefaults())
         settings.modelName = "test-model"
         let notes = self.notes
         return AppCoordinator(
@@ -27,7 +32,7 @@ import Testing
             frontmostBundleID: { "com.apple.TextEdit" },
             pasteboard: clipboard.value,
             notify: { message in notes.update { $0.append(message) } },
-            narrator: Narrator(synthesizer: synth, player: player, voice: { .female })
+            narrator: narrator
         )
     }
 
@@ -74,5 +79,38 @@ import Testing
         popup.dismiss()
 
         #expect(popup.speechStates.last == .idle)
+    }
+
+    @Test func speakerDoesNothingWhileSpeechIsOff() async {
+        let popup = FakePopup()
+        let coordinator = makeCoordinator(popup: popup)
+        defer { coordinator.stop() }
+        settings.speechEnabled = false
+
+        popup.onToggleSpeech?("Tekst.")
+        try? await Task.sleep(for: .milliseconds(50))
+
+        #expect(synth.texts.isEmpty)
+        #expect(popup.speechStates.isEmpty)
+    }
+
+    @Test func switchingSpeechOffStopsReading() async {
+        let popup = FakePopup()
+        let coordinator = makeCoordinator(popup: popup)
+        defer { coordinator.stop() }
+        synth.gate = StreamGate()
+        // The same wiring as `AppDelegate`.
+        settings.onSpeechEnabledChange = { [narrator] enabled in if !enabled { narrator.stop() } }
+
+        popup.onToggleSpeech?("Długi tekst do przeczytania.")
+        // `Narrator.start` stops the player itself, so only a stop after this point proves the switch did it.
+        let stopsBefore = player.stopCount
+        settings.speechEnabled = false
+
+        #expect(popup.speechStates == [.preparing(nil), .idle])
+        #expect(player.stopCount > stopsBefore)
+
+        popup.onToggleSpeech?("Długi tekst do przeczytania.")
+        #expect(popup.speechStates == [.preparing(nil), .idle])
     }
 }

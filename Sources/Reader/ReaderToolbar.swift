@@ -38,6 +38,19 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
         .glossoBrowse, .glossoChat,
     ]
 
+    /// The read-aloud pill: both buttons and the space that separates them from the next group.
+    private static let speechGroup: [NSToolbarItem.Identifier] = [.glossoSpeak, .glossoSpeakStop, .space]
+
+    static func itemIdentifiers(speech: Bool) -> [NSToolbarItem.Identifier] {
+        guard !speech, let start = itemIdentifiers.firstIndex(of: .glossoSpeak) else { return itemIdentifiers }
+        var identifiers = itemIdentifiers
+        identifiers.removeSubrange(start..<start + speechGroup.count)
+        return identifiers
+    }
+
+    /// False while speech is switched off in Settings. Set before the toolbar asks for its defaults.
+    var speechVisible = true
+
     private weak var controller: ReaderController?
     private(set) var modeControl: NSSegmentedControl?
     private(set) var refreshItem: NSToolbarItem?
@@ -53,7 +66,24 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        Self.itemIdentifiers
+        Self.itemIdentifiers(speech: speechVisible)
+    }
+
+    /// Inserts or removes the read-aloud group in a toolbar that is already on screen.
+    func setSpeechVisible(_ visible: Bool, in toolbar: NSToolbar) {
+        speechVisible = visible
+        // Removal starts where the group actually sits, not where the default layout puts it.
+        let shownAt = toolbar.items.firstIndex { $0.itemIdentifier == .glossoSpeak }
+        guard visible != (shownAt != nil),
+              let start = shownAt ?? Self.itemIdentifiers.firstIndex(of: .glossoSpeak),
+              toolbar.items.count >= start + (visible ? 0 : Self.speechGroup.count) else { return }
+        for (offset, identifier) in Self.speechGroup.enumerated() {
+            if visible {
+                toolbar.insertItem(withItemIdentifier: identifier, at: start + offset)
+            } else {
+                toolbar.removeItem(at: start)
+            }
+        }
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {

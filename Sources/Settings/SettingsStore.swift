@@ -20,6 +20,7 @@ final class SettingsStore {
         static let keepAliveMinutes = "llm.keepAliveMinutes"
         static let readerCinemaMode = "reader.cinemaMode"
         static let speechVoice = "speech.voice"
+        static let speechEnabled = "speech.enabled"
     }
 
     /// The retention periods the reader's saved-list picker offers.
@@ -154,6 +155,18 @@ final class SettingsStore {
         didSet { defaults.set(speechVoice.rawValue, forKey: Key.speechVoice) }
     }
 
+    /// Off hides every speech control and stops the narrator.
+    var speechEnabled: Bool {
+        didSet {
+            guard speechEnabled != oldValue else { return }
+            defaults.set(speechEnabled, forKey: Key.speechEnabled)
+            onSpeechEnabledChange?(speechEnabled)
+        }
+    }
+
+    /// AppKit parts (the reader's toolbar, the narrator) can't observe the store the way SwiftUI views do.
+    @ObservationIgnored var onSpeechEnabledChange: (@MainActor (Bool) -> Void)?
+
     var hasCompletedOnboarding: Bool {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) }
     }
@@ -230,6 +243,8 @@ final class SettingsStore {
             .flatMap { try? JSONDecoder().decode(KeyChord.self, from: $0) } ?? .translateInPlaceDefault
         self.speechVoice = defaults.string(forKey: Key.speechVoice)
             .flatMap(SpeechVoice.init(rawValue:)) ?? .female
+        // Not `bool(forKey:)`: a missing key must read as on, or an update would switch speech off.
+        self.speechEnabled = defaults.object(forKey: Key.speechEnabled) as? Bool ?? true
         self.hasCompletedOnboarding = defaults.bool(forKey: Key.hasCompletedOnboarding)
         self.lastNotifiedVersion = defaults.string(forKey: Key.lastNotifiedVersion) ?? ""
         let storedRetention = defaults.integer(forKey: Key.readerRetentionDays)

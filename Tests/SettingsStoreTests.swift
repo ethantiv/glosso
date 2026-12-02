@@ -28,6 +28,26 @@ import Testing
         #expect(SettingsStore(defaults: defaults).speechVoice == .male)
     }
 
+    @Test func speechEnabledDefaultsOnPersistsAndReportsChanges() {
+        let defaults = transientDefaults()
+        let store = SettingsStore(defaults: defaults)
+        #expect(store.speechEnabled)
+        store.speechVoice = .male
+        // A `@MainActor` closure is Sendable, so it can't capture a mutable local.
+        let reported = Locked<[Bool]>([])
+        store.onSpeechEnabledChange = { value in reported.update { $0.append(value) } }
+
+        store.speechEnabled = false
+        store.speechEnabled = false
+        #expect(reported.value == [false])
+        #expect(SettingsStore(defaults: defaults).speechEnabled == false)
+        #expect(store.speechVoice == .male)
+
+        store.speechEnabled = true
+        #expect(reported.value == [false, true])
+        #expect(SettingsStore(defaults: defaults).speechEnabled)
+    }
+
     @Test func readerRetentionDefaultsPersistsAndNormalizes() {
         let defaults = transientDefaults()
         let store = SettingsStore(defaults: defaults)

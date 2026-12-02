@@ -14,6 +14,8 @@ struct PopupView: View {
     let retranslate: (_ source: String) -> Void
     var sourceChanged: () -> Void = {}
     var toggleSpeech: () -> Void = {}
+    /// Called in `body`, so Observation tracks the settings store behind it.
+    var speechEnabled: () -> Bool = { true }
     let undo: () -> Void
     let resizeBy: (_ translation: CGSize, _ ended: Bool) -> Void
     let reportSize: (CGSize) -> Void
@@ -485,7 +487,7 @@ struct PopupView: View {
                     ProgressView()
                         .controlSize(.small)
                         .accessibilityLabel(loc("Trwa tłumaczenie", "Translating"))
-                } else if canCopy {
+                } else if canCopy, speechEnabled() {
                     speechButton
                 }
             }
