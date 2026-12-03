@@ -67,12 +67,10 @@ struct GlossoApp: App {
             )
         }
         .defaultSize(width: 520, height: 620)
-        // .contentMinSize, not .contentSize: the window grows as far as the user wants, it just can't shrink below the form.
         .windowResizability(.contentMinSize)
     }
 }
 
-/// A template image can't carry a second colour, so a dotted glyph is drawn non-template with `labelColor` for the glyph itself — that colour resolves at draw time, so it still follows the light/dark menu bar.
 enum MenuBarGlyph {
     static func image(update: Bool, model: LocalModelStatus?) -> NSImage {
         let base = NSImage(named: update ? "MenuBarIconUpdate" : "MenuBarIcon")!
@@ -112,7 +110,6 @@ private struct LanguageMenus: View {
 
     var body: some View {
         LanguagePickers(store: store)
-        // Both here rather than in Settings: the form is at the height `SettingsLayoutTests` allows.
         Toggle(loc("Czytanie na głos", "Read aloud"), isOn: $store.speechEnabled)
         if store.speechEnabled {
             Picker(loc("Głos czytania", "Reading voice"), selection: $store.speechVoice) {
@@ -125,9 +122,7 @@ private struct LanguageMenus: View {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     nonisolated static let updateNotificationID = "glosso.update"
-    /// One banner per outage, not one per call: a single capture prefetches every verb.
     nonisolated static let fallbackNotificationID = "glosso.fallback"
-    /// Shared with the reader's scoped client, whose article makes one call per block.
     static func postFallback(_ error: TranslationError) {
         SystemUserNotifier.post(
             error.userMessage + " " + loc("Przełączam na model lokalny.", "Switching to the local model."),
@@ -141,7 +136,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         self.settings = settings
         super.init()
     }
-    /// Shared so the Settings quota line counts the same requests the client books.
     lazy var cloudLimiter = GeminiRateLimiter(onWait: { [weak self] seconds in
         Task { @MainActor in self?.articleReader?.cloudWait(seconds) }
     })
@@ -150,9 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     lazy var engine = EngineManager(box: engineBox)
     lazy var modelLister: OllamaModelLister = OllamaModelLister(endpointProvider: Self.endpointProvider(engine))
     lazy var modelManager: OllamaModelManager = OllamaModelManager(endpointProvider: Self.endpointProvider(engine))
-    /// The cloud's own /api/tags answers unauthenticated, so the model list needs no key and stays current as Ollama retires models.
     let ollamaCloudLister = OllamaModelLister(endpointProvider: { OllamaCloudCatalog.baseURL })
-    /// `resolvedBaseURL`, not `activeBaseURL`: a status poll must never spawn `ollama serve`.
     lazy var loadedModelLister = OllamaModelLister(endpointProvider: Self.resolvedEndpointProvider(engine))
 
     nonisolated static func endpointProvider(_ engine: EngineManager) -> @Sendable () async throws -> URL {
@@ -196,18 +188,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 keepAliveProvider: { [settings] in await MainActor.run { settings.keepAlive } }
             ),
             cloud: GeminiClient(limiter: cloudLimiter),
-            // The same client, only pointed at Ollama's host and signed — no limiter, because the cloud meters GPU time, not requests.
             ollamaCloud: OllamaClient(
                 endpointProvider: { OllamaCloudCatalog.baseURL },
                 keyProvider: { APIKeyStore.read(account: APIKeyStore.ollamaAccount) }
             ),
             provider: { [settings] in await MainActor.run { settings.provider } },
             localModel: { [settings] in await MainActor.run { settings.modelName } },
-            // The reader's own calls go through `RoutingLLMClient.scoped`, which brings its own handler.
             onFallback: { error, _ in
                 Task { @MainActor in Self.postFallback(error) }
             },
-            // Cloud-only installs never download an engine, so there is nothing for the deadline to hand over to. Anything short of `.needsDownload` is enough, since the local path provisions on demand — the same bar the error-driven fallbacks already clear. `status`, not `activeBaseURL`: the latter provisions here and now, spawning `ollama serve` and waiting up to ~2min inside an uncancellable task, which would outlast the very deadline it gates.
             localReady: { [engine] in await engine.status() != .needsDownload }
         )
         let speech = OllamaSpeechClient(
@@ -221,12 +210,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     identifier: "glosso.speech-download")
             }
         )
-        // One narrator for the whole app: whatever starts reading stops whatever was reading before.
         let narrator = Narrator(synthesizer: speech, player: PCMStreamPlayer(), voice: { [settings] in settings.speechVoice })
         let articleReader = ReaderController(llm: llm, settings: settings, narrator: narrator)
         self.articleReader = articleReader
         settings.onSpeechEnabledChange = { [narrator, articleReader] enabled in
-            // The controls are about to disappear, so nothing else could stop a session already playing.
             if !enabled { narrator.stop() }
             articleReader.speechEnabledChanged()
         }
@@ -275,7 +262,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// ponytail: 5s localhost poll; hook AppCoordinator.consume's `.finished` if the dot's lag ever matters.
     private func pollLocalModel() {
         Task { [appState, settings, loadedModelLister] in
             while !Task.isCancelled {
@@ -302,7 +288,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         translatorCoordinator?.openTranslator()
     }
 
-    /// The saved-articles list without a fresh capture.
     func openLibrary() {
         articleReader?.showLibrary()
     }
@@ -336,11 +321,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
-    /// `announce` is the manual path: the menu closes on click, so the only visible answer is a modal.
-    ///
-    /// Only that path raises the flag. A double alert is the thing worth guarding, and the launch check is silent —
-    /// sharing the flag with it would grey the menu item out for the whole of URLSession's 60s timeout behind a
-    /// captive portal, exactly when the user reaches for it.
     func checkForUpdates(announce: Bool) {
         guard !(announce && appState.checkingForUpdates) else { return }
         if announce { appState.checkingForUpdates = true }
@@ -360,7 +340,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 }
                 if announce { showUpdateAlert(update: update, failed: false, current: current) }
             } catch {
-                // A failed check leaves `updateAvailable` alone: it must not retract a version the launch check found.
                 if announce {
                     appState.checkingForUpdates = false
                     showUpdateAlert(update: nil, failed: true, current: current)
@@ -382,7 +361,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             alert.informativeText = loc("Masz \(current). Pobrać nową wersję do folderu Pobrane?",
                                         "You have \(current). Download the new version to Downloads?")
             alert.addButton(withTitle: loc("Pobierz", "Download"))
-            // AppKit maps Escape only onto a button titled "Cancel", so a custom title has to claim it by hand.
             alert.addButton(withTitle: loc("Nie teraz", "Not now")).keyEquivalent = "\u{1b}"
         } else {
             alert.messageText = loc("Masz najnowszą wersję", "You're up to date")

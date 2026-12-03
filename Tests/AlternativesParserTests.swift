@@ -27,7 +27,6 @@ import Testing
         #expect(result == ["great", "awesome"])
     }
 
-    // An echo of the clicked word is noise in a list of *alternatives* to it.
     @Test func dropsEchoOfTheOriginalWord() {
         let result = AlternativesParser.parse("amazing\nAmazing\nawesome", original: "amazing")
         #expect(result == ["awesome"])
@@ -39,7 +38,6 @@ import Testing
         #expect(result.count == AlternativesParser.maxCount)
     }
 
-    // Polish alternatives keep their diacritics intact through parsing.
     @Test func preservesPolishDiacritics() {
         let result = AlternativesParser.parse("świetnie\nwspaniale\nznakomicie", original: "super")
         #expect(result == ["świetnie", "wspaniale", "znakomicie"])

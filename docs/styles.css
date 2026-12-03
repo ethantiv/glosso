@@ -1,4 +1,3 @@
-/* Glosso — landing. Drench indygo + akcent koralowy. Display: Bricolage Grotesque; UI/body: font systemowy (świadomie, dla wierności macOS). */
 
 :root {
   --indigo:      #4f5bd8;
@@ -17,10 +16,8 @@
 
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
-  /* Krój treści czytnika — ten sam stos, którym składa się prawdziwe okno. */
   --font-read: "Athelas", "Palatino", ui-serif, Georgia, serif;
 
-  /* Chrom odtworzonych okien: tor segmentowanego przełącznika i obrys szklanych kółek. */
   --track:      #eef0f4;
   --glass-line: rgba(20,22,60,.10);
 
@@ -39,7 +36,6 @@
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-/* Anchor targets clear the sticky nav instead of hiding under it. */
 #how, #guide, #privacy, #panel, #reader { scroll-margin-top: calc(var(--nav-h) + 1rem); }
 
 body {
@@ -110,14 +106,12 @@ kbd {
   line-height: 1;
 }
 .kbd-inline { display: inline-flex; gap: .22em; vertical-align: baseline; }
-/* keycaps na ciemnym tle */
 .hero kbd, .pillars kbd {
   background: rgba(255,255,255,.14);
   color: #fff;
   border-color: var(--line-dk);
   box-shadow: 0 2px 0 rgba(0,0,0,.22);
 }
-/* keycaps na białych powierzchniach (banda capa, karty przewodnika): tint, by odczytać się jako klawisz */
 .capa kbd, .phase__card kbd {
   background: var(--indigo-tint);
   border-color: #cdcef0;
@@ -374,7 +368,6 @@ kbd {
   margin-top: .15rem;
 }
 
-/* the "screen" that unifies menu bar + popup into one window */
 .stage {
   position: relative;
   border-radius: clamp(18px, 2.4vw, 26px);
@@ -414,8 +407,6 @@ kbd {
   gap: .6rem;
   margin-bottom: .55rem;
 }
-/* Segmentowany przełącznik macOS: jeden tor, wypełniony segment aktywny.
-   Neutralny celowo — w aplikacji wybór nie jest barwiony akcentem. */
 .gseg {
   display: inline-flex;
   align-items: center;
@@ -442,7 +433,6 @@ kbd {
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(21,23,63,.16), 0 0 0 .5px rgba(21,23,63,.06);
 }
-/* Okrągłe przyciski-akcje: w aplikacji to szkło, tutaj biel z włoskowatym obrysem. */
 .gcirc {
   display: inline-grid;
   place-items: center;
@@ -456,7 +446,6 @@ kbd {
 }
 .gcirc svg { width: 14px; height: 14px; display: block; }
 .gpop__acts { display: flex; align-items: center; gap: .35rem; flex: none; }
-/* Wiersz kierunku i tonu — druga linia paska w prawdziwym panelu. */
 .gpop__meta { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; margin-bottom: 1.05rem; }
 .gdir {
   display: inline-flex;
@@ -482,7 +471,6 @@ kbd {
 .gpop__grip { position: absolute; right: .5rem; bottom: .45rem; color: #c4c7d6; }
 .gpop__grip svg { width: 13px; height: 13px; display: block; }
 
-/* dropdown shared by showcase shots */
 .gmenu {
   background: #fff; border-radius: 12px;
   border: 1px solid rgba(20,22,60,.07);
@@ -501,7 +489,6 @@ kbd {
 .gmenu__why { font-size: .94rem; line-height: 1.5; color: var(--ink); padding: .1rem .5rem .45rem; margin: 0; }
 .gmenu__why em { font-style: normal; font-weight: 600; color: var(--indigo-600); }
 
-/* grammar diff */
 .gdiff { font-size: 1rem; line-height: 1.8; color: var(--ink); margin: 0; }
 .gdiff .del { color: #c0492f; text-decoration: line-through; }
 .gdiff .ins { color: var(--indigo-600); font-weight: 600; }
@@ -532,7 +519,6 @@ kbd {
     linear-gradient(165deg, #5b65de, #353e9e);
   box-shadow: 0 26px 54px -32px rgba(8,9,36,.6);
 }
-/* Bez kropek traffic-light: panel Glosso jest bezramkowy i nigdy ich nie ma. Ekran to sam gradient. */
 .shot__frame {
   background: #fff;
   border-radius: 13px;
@@ -548,8 +534,6 @@ kbd {
 .shot__cap p { color: var(--ink-soft); }
 /* ---------- Section scaffolding ---------- */
 section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
-/* One header treatment for every band below the hero: left-aligned title+lede,
-   shared bottom rhythm. Sections differ in their CONTENT, never in how they announce it. */
 .section__head {
   max-width: 60ch;
   margin-bottom: clamp(1.9rem, 4vw, 2.8rem);
@@ -775,7 +759,6 @@ section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
   background: var(--indigo);
   opacity: .5;
 }
-/* Kolumna siatki nie może rosnąć do min-content okna — inaczej pasek tytułu rozpycha stronę na telefonie. */
 .reader__demo { min-width: 0; }
 .rwin {
   margin: 0;
@@ -786,7 +769,6 @@ section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
   box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
-/* Zunifikowany pasek narzędzi: tytuł i podtytuł dzielą wiersz z kontrolkami — tak jak w oknie czytnika. */
 .rwin__bar {
   display: flex;
   align-items: center;
@@ -804,7 +786,6 @@ section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
   box-shadow: 15px 0 #febc2e, 30px 0 #28c840;
   margin-right: 26px;
 }
-/* overflow + min-width: bez nich nieprzełamywalny tytuł wypycha całe okno poza szerokość telefonu. */
 .rwin__titles { flex: 1; min-width: 0; overflow: hidden; text-align: center; }
 .rwin__t {
   display: block;
@@ -815,7 +796,6 @@ section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Podtytuł niesie postęp i silnik — jedyne miejsce, gdzie okno mówi, kto tłumaczy. */
 .rwin__s {
   display: block;
   font-size: .68rem;
@@ -828,8 +808,6 @@ section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
 .rwin__progress { height: 3px; background: #d9dcfa; }
 .rwin__progress i { display: block; height: 100%; width: 27%; background: var(--indigo); }
 .rwin__body { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); }
-/* Treść czytnika składa się szeryfem („Dwugłos"), a nie fontem UI — tak jak prawdziwe okno.
-   Reguła Systemowego UI dotyczy chromu okna, nie tekstu artykułu. */
 .rwin__article {
   padding: 1.3rem 1.3rem 1.2rem;
   min-width: 0;
@@ -845,7 +823,6 @@ section { padding-inline: clamp(1.25rem, 5vw, 3rem); }
   margin-bottom: .1rem;
 }
 .rwin__fleuron { text-align: center; color: var(--indigo-600); font-size: .8rem; margin: .4rem 0 1.2rem; }
-/* Nota od tłumacza: dwie włoskowate linie, bez pudełka — cytat, nie karta. */
 .rwin__tldr {
   font-size: .85rem;
   line-height: 1.55;
@@ -873,7 +850,6 @@ html[lang="en"] .rwin__tldr::before { content: "Translator's note · TL;DR"; }
   -webkit-mask-image: linear-gradient(#000 30%, transparent);
   mask-image: linear-gradient(#000 30%, transparent);
 }
-/* Czat świadomie porzuca typografię książki: to rozmowa, więc font UI i dymki jak w Wiadomościach. */
 .rwin__chat {
   border-left: 1px solid var(--line);
   background: #f5f5f7;
@@ -1071,7 +1047,6 @@ html[lang="en"] .rwin__tldr::before { content: "Translator's note · TL;DR"; }
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* RJP rule citation inside the Popraw showcase card */
 .rjp__cite { color: var(--indigo-600); font-weight: 600; }
 
 /* ---------- Responsive ---------- */
@@ -1091,11 +1066,7 @@ html[lang="en"] .rwin__tldr::before { content: "Translator's note · TL;DR"; }
   .rwin__dots { margin-right: 24px; }
 }
 
-/* ---------- Motion: entrance ----------
-   Content is visible by default; the reveal only enhances it. @starting-style
-   supplies the entry frame, so there is no JS- or scroll-gated hidden state —
-   crawlers, prerenders, and pre-timer captures always paint real content.
-   Each section gets its own axis so the page-load reveal isn't one uniform fade. */
+/* ---------- Motion: entrance ---------- */
 [data-reveal] {
   transition: opacity .7s var(--ease), transform .7s var(--ease);
 }
@@ -1129,6 +1100,5 @@ html[lang="en"] .rwin__tldr::before { content: "Translator's note · TL;DR"; }
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
   }
-  /* delay + backwards-fill would otherwise hold the chord key raised before snapping */
   .hero__chord .kbd-2 { animation: none !important; transform: none; }
 }

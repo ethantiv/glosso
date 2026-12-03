@@ -87,7 +87,6 @@ enum FlowItemKind: Equatable {
     case word
     case space
     case other
-    /// A whitespace gap carrying newline(s): the layout breaks the line here; `blank` adds a paragraph gap.
     case lineBreak(blank: Bool)
 }
 
@@ -124,7 +123,6 @@ struct FlowLayout: Layout {
             let kind = subview[FlowItemKindKey.self]
 
             if case .lineBreak(let blank) = kind {
-                // The subview is a space, so its height is the line height even when the line is empty.
                 points.append(CGPoint(x: x, y: y))
                 sizes.append(.zero)
                 y += max(lineHeight, size.height) + lineSpacing + (blank ? size.height * 0.5 : 0)
@@ -132,8 +130,6 @@ struct FlowLayout: Layout {
                 lineHeight = 0
                 continue
             }
-            // A single token wider than the pane would otherwise be placed at full width and clipped —
-            // re-measure under the pane's width so the text wraps inside its own chunk.
             if size.width > maxWidth, maxWidth.isFinite {
                 size = subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
             }
@@ -185,16 +181,8 @@ struct AlternativesDropdown: View {
             }
         }
         .frame(width: Self.width, alignment: .leading)
-        // Regular Liquid Glass, the variant HIG names for popovers, and no backdrop of its own. Anchored to the word it
-        // straddles the card's bottom edge, so the upper part samples the card's white and the lower part the desktop —
-        // which is what a real macOS menu extending past its window does too, not a defect to paper over with a fill.
         .glassEffect(.regular, in: .rect(cornerRadius: PopupTheme.rPane))
         .clipShape(RoundedRectangle(cornerRadius: PopupTheme.rPane))
-        // A hairline, not a `.shadow()`: the window shadow already traces the union of the card and this popover, so a
-        // blur of its own stacked on top of it and drew a hard dark ring around the part hanging past the card. The
-        // hairline separates it over the card, where the window shadow reaches nothing, without stacking.
-        // A full point, not the card's half: a border is the only channel that can lift this popover off the white card
-        // without a blur, and a blur is what rings its protruding half against the window shadow.
         .overlay(
             RoundedRectangle(cornerRadius: PopupTheme.rPane)
                 .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
@@ -289,7 +277,6 @@ struct AlternativesDropdown: View {
         .contentShape(Rectangle())
     }
 
-    /// Translation words explain the rendering, corrections their reason; an unchanged word in a correction has neither.
     private var listHeader: (icon: String, title: String)? {
         if model.action == .translate { return ("lightbulb", loc("Dlaczego tak?", "Why this?")) }
         if model.selectedFixChange != nil { return ("checkmark.circle", Self.fixReasonTitle) }

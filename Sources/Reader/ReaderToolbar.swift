@@ -1,6 +1,5 @@
 import AppKit
 
-/// Which side of the bilingual edition the reader shows. Swift owns it; the page only applies what it's told.
 enum ReaderMode: Int, CaseIterable, Sendable {
     case translated = 0
     case original = 1
@@ -23,13 +22,8 @@ extension NSToolbarItem.Identifier {
     static let glossoSpeakStop = NSToolbarItem.Identifier("glosso.speakStop")
 }
 
-/// `ReaderController` is not an `NSObject`, so toolbar target/action goes through a proxy — the same shape as
-/// `ReaderScriptMessageProxy` next door.
 @MainActor
 final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
-    /// One leading flexible space, then the groups: a unified toolbar shares its row with the title and subtitle, so
-    /// spreading the items across the whole width pushes the last one into the overflow menu. Adjacent items share one
-    /// glass capsule; a `.space` between them splits the bar into separate pills — view, read aloud, article, panels.
     static let itemIdentifiers: [NSToolbarItem.Identifier] = [
         .flexibleSpace,
         .glossoMode, .glossoCinema, .space,
@@ -38,7 +32,6 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
         .glossoBrowse, .glossoChat,
     ]
 
-    /// The read-aloud pill: both buttons and the space that separates them from the next group.
     private static let speechGroup: [NSToolbarItem.Identifier] = [.glossoSpeak, .glossoSpeakStop, .space]
 
     static func itemIdentifiers(speech: Bool) -> [NSToolbarItem.Identifier] {
@@ -48,7 +41,6 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
         return identifiers
     }
 
-    /// False while speech is switched off in Settings. Set before the toolbar asks for its defaults.
     var speechVisible = true
 
     private weak var controller: ReaderController?
@@ -69,10 +61,8 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
         Self.itemIdentifiers(speech: speechVisible)
     }
 
-    /// Inserts or removes the read-aloud group in a toolbar that is already on screen.
     func setSpeechVisible(_ visible: Bool, in toolbar: NSToolbar) {
         speechVisible = visible
-        // Removal starts where the group actually sits, not where the default layout puts it.
         let shownAt = toolbar.items.firstIndex { $0.itemIdentifier == .glossoSpeak }
         guard visible != (shownAt != nil),
               let start = shownAt ?? Self.itemIdentifiers.firstIndex(of: .glossoSpeak),
@@ -100,15 +90,12 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
             let item = button(identifier, symbol: "arrow.trianglehead.clockwise",
                               label: loc("Przetłumacz ponownie", "Translate again"),
                               action: #selector(refresh))
-            // Only remember the item that actually goes into the bar; a palette copy would take the mutations meant
-            // for the live one.
             if flag { refreshItem = item }
             return item
         case .glossoPin:
             let item = button(identifier, symbol: "pin",
                               label: loc("Przypnij artykuł", "Pin article"),
                               action: #selector(togglePin))
-            // Nothing to pin until a complete entry exists; the controller enables it.
             item.isEnabled = false
             if flag { pinItem = item }
             return item
@@ -137,7 +124,6 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
             if flag { modeControl = control }
             return item
         case .glossoSpeak:
-            // Play, pause and resume; the controller swaps the glyph as the narrator's state changes.
             let item = button(identifier, symbol: "play.fill",
                               label: loc("Czytaj na głos", "Read aloud"),
                               action: #selector(toggleReadAloud))
@@ -147,7 +133,6 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
             let item = button(identifier, symbol: "stop.fill",
                               label: loc("Zatrzymaj czytanie", "Stop reading"),
                               action: #selector(stopReadAloud))
-            // Nothing to stop until reading starts; the controller enables it.
             item.isEnabled = false
             if flag { speakStopItem = item }
             return item
@@ -162,7 +147,6 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
         }
     }
 
-    /// The one place an item's glyph and wording change — the toggles swap both when their state flips.
     func set(_ item: NSToolbarItem?, symbol: String, label: String) {
         item?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
         item?.label = label
@@ -178,8 +162,6 @@ final class ReaderToolbarProxy: NSObject, NSToolbarDelegate {
         item.target = self
         item.action = action
         item.isBordered = true
-        // The controller owns `isEnabled`. Left on, the toolbar's own validation re-enables any item whose target
-        // answers its action — which this proxy does — and the refresh button would come back mid-translation.
         item.autovalidates = false
         return item
     }

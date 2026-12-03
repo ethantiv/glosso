@@ -3,8 +3,6 @@ import SwiftUI
 import Testing
 @testable import Glosso
 
-/// The panel's window size is whatever SwiftUI measures, so a layout that never settles feeds `applyContentSize` a new
-/// frame every runloop turn and nothing else in the suite would notice.
 @MainActor
 @Suite("Popup layout")
 struct PopupLayoutTests {
@@ -16,8 +14,6 @@ struct PopupLayoutTests {
 
     @Test("the dropdown reports a stable, non-zero ideal size")
     func dropdownIdealSizeIsStable() {
-        // Its own window sizes itself from this measurement, per content state — a state that measures to zero would
-        // open an invisible window.
         for state in ["alternatives", "loading", "explanation", "fixSynonyms", "fixPlainWord", "fixReasonBack", "fixReasonOnly"] {
             let model = PopupModel()
             model.text = "Nauka języka to kwestia uporu."
@@ -87,10 +83,8 @@ struct PopupLayoutTests {
         host.layoutSubtreeIfNeeded()
         let second = host.fittingSize
         #expect(first.width > 0 && first.height > 0)
-        // The single toolbar must fit the existing two panes, even with copy, replace and undo visible.
         #expect(first.width <= 598, "\(state): toolbar expands the panel to \(first.width) pt")
         if manual { #expect(first.height >= 180) }
-        // A layout that keeps changing its mind feeds `applyContentSize` a new frame every runloop turn.
         #expect(first == second, "\(state): layout changed from \(first) to \(second)")
     }
 }

@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Glosso
 
-// Each test owns an isolated HTTP fixture.
 @Suite struct OllamaModelManagerTests {
     private let http = HTTPFixture()
     private func makeManager() -> OllamaModelManager {

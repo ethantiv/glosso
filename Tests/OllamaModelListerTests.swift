@@ -54,7 +54,6 @@ private final class URLRecorder: @unchecked Sendable {
     }
 
     @Test func theCloudListerAsksOllamasOwnHost() async throws {
-        // The cloud catalog is not hardcoded — it is whatever ollama.com serves today, and that endpoint needs no key.
         let recorder = URLRecorder()
         http.handler = { request in
             recorder.url = request.url

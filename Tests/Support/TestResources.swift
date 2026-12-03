@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 
-/// Removes its own preference domain when the last test reference is released.
 final class TestDefaults: UserDefaults, @unchecked Sendable {
     private let domain: String
     init() {

@@ -23,7 +23,6 @@ enum PromptBuilder {
         }
     }
 
-    /// `light` drops the structural patterns (~320 of the ~1,040 tokens) and keeps the vocabulary and punctuation rules — for the reader on Google's Gemma, where 16k TPM can't carry the full directive on every batch.
     enum Humanizer { case full, light }
 
     private static let humanizerStructure = """
@@ -54,7 +53,6 @@ Punctuation and formatting — punctuate the translation from scratch in the tar
 - Leave code fragments, URLs, and proper names unchanged.
 """
 
-    // The block prompts append this after their instruction and before the wrapped input, so every reader request shares one prefix and Ollama's KV cache skips its prefill.
     private static func humanizeDirective(_ formality: Formality, level: Humanizer = .full, scope: String = "everything inside <text></text>") -> String {
         let register = formality == .automatic ? "\n- Keep the register: formal stays formal, casual stays casual — natural writing is not informal writing." : ""
         let header = " The result must remain a translation into the target language. Preserve the meaning, the facts, and the order of the argument — every claim, intensifier, and qualifier the original states must survive in the translation; the rules below change only wording, style, and punctuation, and make the translation read like natural, fluent writing by a skilled native writer of that language, free of the telltale signs of AI writing. Apply each rule through the target language's own equivalents of the examples."
@@ -196,7 +194,6 @@ Punctuation and formatting — punctuate the translation from scratch in the tar
         """
     }
 
-    /// Several blocks per request. `seg` is deliberately not an HTML tag Readability can emit, so it can never nest inside itself.
     static func buildBatchTranslation(blocks: [(id: Int, html: String)], into primary: PrimaryLanguage, humanizer: Humanizer = .full) -> String {
         let segments = blocks
             .map { "<seg id=\"\($0.id)\">\n\(neutralize($0.html, tag: "seg"))\n</seg>" }
@@ -208,7 +205,6 @@ Punctuation and formatting — punctuate the translation from scratch in the tar
         """
     }
 
-    // The pass-through, the tag rules and HTML entities outrank the humanizer: innerHTML text carries `&amp;`/`&nbsp;`, and a literal reading of the semicolon ban would strip their `;` and corrupt the block.
     private static func readerHumanizer(_ level: Humanizer, scope: String, into primary: PrimaryLanguage) -> String {
         humanizeDirective(.automatic, level: level, scope: scope)
             + " Three rules above outrank all of this: a fragment whose text is already \(primary.englishName) is output unchanged; tags, attributes and URLs stay exactly as they are; and HTML character references such as &amp;, &nbsp; or &#8217; keep their trailing \";\" — the semicolon rule is about punctuation between clauses, never about entities."
@@ -228,36 +224,9 @@ Punctuation and formatting — punctuate the translation from scratch in the tar
         """
     }
 
-    /// Short Polish reason for a grammar-diff correction (issue #51, #69): names the
-    /// specific grammar, spelling or punctuation rule behind changing `error` into
-    /// `correction` and why the corrected form is right — the actual rule, not just
-    /// the category ("literówka"), so a learner can remember it. Always Polish (the
-    /// learner's language) regardless of the text's language. Either side of the
-    /// change may be empty (a pure insertion or deletion). At most two sentences (an
-    /// orthographic rule rarely fits in one) — the dropdown wraps vertically, so two
-    /// lines are fine.
-    // ponytail: `original` is no longer embedded — feeding both texts let the model
-    // reconstruct the whole diff and narrate every earlier correction too. Kept in the
-    // signature for a future localized-context tweak (a clause window around the change).
     //
-    // `englishRules` swaps the grounding: the English-grammar cards (for an English
-    // text under an English second language — the caller detects that) instead of
-    // the Polish RJP cards. Only the examples and the rules framing differ; the
-    // skeleton (explain-only-this-change, two sentences, Polish answer, no-rule
-    // fallback, anti-hallucination, neutralized context) is shared. The language
-    // detection behind `englishRules` can misfire on short or mixed text, so both
-    // fallback clauses are phrased against the base's own language ("not English" /
-    // "not Polish") — a mis-grounded prompt must still let the model decline the
-    // cards instead of forcing one onto a text they don't cover.
     //
-    // `style` mirrors the correction run that produced the diff: the Polish style
-    // cards join the base only for a grammar+style correction. In grammar-only mode
-    // no change can be style-driven, so shipping the style cards would only invite
-    // citing one — and the RJP-only base gets back its plainly authoritative framing.
     //
-    // Both card sets are written in Polish for Polish learners, so under an
-    // English primary the grounding is skipped entirely: a plain rule-naming
-    // explanation in English, no <rules> block.
     static func buildExplainFix(error: String, correction: String, original: String, corrected: String, primary: PrimaryLanguage, second: SecondLanguage, englishRules: Bool, style: Bool) -> String {
         guard primary == .polish else {
             return """
@@ -325,8 +294,6 @@ Punctuation and formatting — punctuate the translation from scratch in the tar
         )
     }
 
-    /// For spans interpolated inside quoted instruction prose ("…the word "X"…"): a double quote in the span
-    /// would end the quotation and put the rest of the span in the instruction itself, outside any content fence.
     private static func quoted(_ text: String) -> String {
         neutralize(text).replacingOccurrences(of: "\"", with: "'")
     }

@@ -1,17 +1,12 @@
 import Foundation
 
-/// The local engine's speech side (`lfm3-audio`). Audio only travels through Ollama's OpenAI-compatible
-/// `/v1/audio/*` routes — the native `/api/chat` and `/api/generate` have no audio fields. The native API still
-/// answers the version, model and keep_alive checks, which `/v1` can't.
 final class OllamaSpeechClient: SpeechSynthesizing {
-    /// ~0.25 s of 24 kHz 16-bit mono: playback starts on the first one, and an even size keeps samples whole.
     static let bufferBytes = 12_000
 
     private let session: URLSession
     private let endpointProvider: @Sendable () async throws -> URL
     private let modelManager: any ModelManaging
     private let keepAliveProvider: @Sendable () async -> String
-    /// Called once when a pull starts, so the user learns why the first use takes minutes.
     private let onDownload: @Sendable () -> Void
 
     init(session: URLSession = .shared,
@@ -29,10 +24,8 @@ final class OllamaSpeechClient: SpeechSynthesizing {
     func prepare(progress: @escaping @Sendable (Double?) -> Void) async throws {
         let base = try await baseURL()
         let (versionData, _) = try await send(URLRequest(url: base.appending(path: "api/version")))
-        // A struct, not [String: String]: one extra non-string field would otherwise read as "engine too old".
         struct Version: Decodable { let version: String }
         let version = (try? JSONDecoder().decode(Version.self, from: versionData))?.version ?? "?"
-        // An older server answers /v1/audio/* with a bare-text 404, indistinguishable from a missing model.
         guard SpeechAudio.isSupported(version: version) else { throw SpeechError.engineTooOld(version) }
 
         let (showData, show) = try await send(Self.post(base.appending(path: "api/show"), ["model": SpeechAudio.speechModel]))
@@ -50,7 +43,6 @@ final class OllamaSpeechClient: SpeechSynthesizing {
         }
         progress(nil)
 
-        // `/v1/audio/*` takes no keep_alive; an empty native generate loads the model and sets how long it stays.
         let warm = Self.post(base.appending(path: "api/generate"),
                              ["model": SpeechAudio.speechModel, "keep_alive": await keepAliveProvider()])
         _ = try? await session.data(for: warm)
@@ -78,7 +70,6 @@ final class OllamaSpeechClient: SpeechSynthesizing {
                             buffer = Data()
                         }
                     }
-                    // A dangling odd byte is half a sample.
                     if buffer.count > 1 { continuation.yield(buffer.prefix(buffer.count & ~1)) }
                     continuation.finish()
                 } catch {
@@ -89,7 +80,6 @@ final class OllamaSpeechClient: SpeechSynthesizing {
         }
     }
 
-    /// The `/v1` routes wrap errors OpenAI-style (`{"error":{"message":…}}`), the native ones as `{"error":"…"}`.
     static func serverError(_ data: Data, status: Int) -> SpeechError {
         struct OpenAIEnvelope: Decodable {
             struct Body: Decodable { let message: String }
@@ -100,7 +90,6 @@ final class OllamaSpeechClient: SpeechSynthesizing {
         return .server("HTTP \(status)")
     }
 
-    /// The engine's own URL is `…/api/generate`; the speech routes hang off its root.
     private func baseURL() async throws -> URL {
         try await endpointProvider().deletingLastPathComponent().deletingLastPathComponent()
     }

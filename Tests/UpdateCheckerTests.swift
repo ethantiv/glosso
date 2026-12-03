@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Glosso
 
-// Each test owns an isolated HTTP fixture.
 @Suite struct UpdateCheckerTests {
     private let http = HTTPFixture()
     private func makeChecker() -> GitHubUpdateChecker {
@@ -29,8 +28,6 @@ import Testing
         #expect(update?.asset.absoluteString == "https://example.invalid/Glosso-0.2.0.zip")
     }
 
-    // A release whose .zip isn't there yet is an inconclusive check, not "you're up to date" — nil is reserved
-    // for the latter, because the manual check's alert reads the two differently.
     @Test func failsOnReleaseWithoutZipAsset() async {
         respond(tag: "v0.2.0", asset: "https://example.invalid/notes.txt", assetName: "notes.txt")
         await #expect(throws: (any Error).self) {
@@ -46,7 +43,6 @@ import Testing
         #expect(try await makeChecker().check(currentVersion: "1.10") == nil)
     }
 
-    // The alert must not claim "you're up to date" when GitHub was simply unreachable.
     @Test func throwsOnHTTPError() async {
         http.handler = { request in
             let response = HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!

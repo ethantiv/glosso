@@ -1,8 +1,6 @@
 import Foundation
 
-/// The prompt layer, shared by every engine: a backend implements `GenerationBackend` and gets every `LLMClient` method for free.
 extension LLMClient where Self: GenerationBackend {
-    /// Reader calls generate whole articles block by block; 60s is not enough.
     static var longFormTimeout: TimeInterval { 300 }
 
     func run(_ text: String, action: Action, model: String, primary: PrimaryLanguage, second: SecondLanguage, formality: Formality, style: Bool) -> AsyncThrowingStream<TranslationEvent, Error> {
@@ -26,8 +24,6 @@ extension LLMClient where Self: GenerationBackend {
         streamGeneration(prompt: PromptBuilder.buildSwapSynonym(original: original, chosen: chosen, text: text), model: model)
     }
 
-    // The reader-facing methods unwrap here, once — Flash Lite echoes the prompt's own wrapper, and a call
-    // site that forgets to peel it renders a literal `<block>` and persists it into the cache.
     func translateBlock(html: String, into primary: PrimaryLanguage, model: String) async throws -> String {
         let cap = max(256, html.utf8.count)
         return ModelOutput.unwrap(

@@ -8,7 +8,6 @@ struct GeminiRequest: Encodable, Sendable {
     struct GenerationConfig: Encodable, Sendable {
         var temperature: Double
         var maxOutputTokens: Int?
-        // The cloud counterpart of Ollama's `think:false` and just as load-bearing: the default costs 10–26s per lookup.
         var thinkingConfig = ThinkingConfig(thinkingLevel: "minimal")
     }
 
@@ -29,26 +28,19 @@ struct GeminiResponse: Decodable, Sendable {
         var finishReason: String?
     }
     struct UsageMetadata: Decodable, Sendable { var promptTokenCount: Int? }
-    /// A prompt-level refusal arrives here instead of as a candidate: the response
-    /// carries no `candidates` at all, so `finishReason` alone can't see it.
     struct PromptFeedback: Decodable, Sendable { var blockReason: String? }
 
     var candidates: [Candidate]?
     var usageMetadata: UsageMetadata?
     var promptFeedback: PromptFeedback?
-    /// An error envelope delivered with HTTP 200 — Gemini's shape for a failure that struck mid-stream.
-    /// Without this field it decodes as an all-nil chunk and the real cause dies as `.malformedStream`.
     var error: GeminiErrorEnvelope.Failure?
 
-    /// All text parts of the first candidate, concatenated.
     var text: String {
         (candidates?.first?.content?.parts ?? []).compactMap(\.text).joined()
     }
 
     var finishReason: String? { candidates?.first?.finishReason }
 
-    /// Set when the model refused the prompt itself, which arrives with no candidates
-    /// and therefore no finishReason to switch on.
     var promptRefusal: String? { promptFeedback?.blockReason }
 }
 
@@ -63,7 +55,6 @@ struct GeminiErrorEnvelope: Decodable, Sendable {
         var status: String?
         var details: [Detail]?
 
-        /// The routing-layer error this in-band failure stands for, so a 200-wrapped 429/5xx still falls back.
         var translationError: TranslationError {
             if details?.contains(where: { $0.reason == "API_KEY_INVALID" }) == true { return .invalidAPIKey }
             switch code {
@@ -78,12 +69,10 @@ struct GeminiErrorEnvelope: Decodable, Sendable {
 
     var message: String { error.message ?? error.status ?? "unknown error" }
 
-    /// Google reports a bad key as 400 INVALID_ARGUMENT with this reason, not 403.
     var isInvalidKey: Bool {
         error.details?.contains { $0.reason == "API_KEY_INVALID" } == true
     }
 
-    /// `retryDelay` from the RetryInfo detail, e.g. "5s" or "1.5s".
     var retryDelay: TimeInterval? {
         guard let raw = error.details?.compactMap(\.retryDelay).first else { return nil }
         return Double(raw.hasSuffix("s") ? String(raw.dropLast()) : raw)
@@ -91,7 +80,6 @@ struct GeminiErrorEnvelope: Decodable, Sendable {
 }
 
 enum GeminiSSEParser {
-    /// One `alt=sse` line → a response chunk; blank lines, comments and non-data fields yield nil.
     static func parse(line: String) -> GeminiResponse? {
         guard line.hasPrefix("data:") else { return nil }
         let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)

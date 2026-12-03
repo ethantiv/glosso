@@ -99,11 +99,9 @@ import Testing
         let coordinator = makeCoordinator(popup: popup)
         defer { coordinator.stop() }
         synth.gate = StreamGate()
-        // The same wiring as `AppDelegate`.
         settings.onSpeechEnabledChange = { [narrator] enabled in if !enabled { narrator.stop() } }
 
         popup.onToggleSpeech?("Długi tekst do przeczytania.")
-        // `Narrator.start` stops the player itself, so only a stop after this point proves the switch did it.
         let stopsBefore = player.stopCount
         settings.speechEnabled = false
 

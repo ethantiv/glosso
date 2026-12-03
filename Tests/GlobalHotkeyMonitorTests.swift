@@ -10,7 +10,6 @@ import Testing
         let cmdCtrl = NSEvent.ModifierFlags([.command, .control]).rawValue
         #expect(monitor.resolveChord(key: "g", modifiers: cmdCtrl, isRepeat: false) == .fix)
         #expect(monitor.resolveChord(key: "t", modifiers: cmdCtrl, isRepeat: false) == .translate)
-        // Case-folded, since charactersIgnoringModifiers can report uppercase.
         #expect(monitor.resolveChord(key: "G", modifiers: cmdCtrl, isRepeat: false) == .fix)
     }
 
@@ -23,7 +22,6 @@ import Testing
         #expect(monitor.resolveChord(key: "g", modifiers: cmdCtrl, isRepeat: true) == nil)
     }
 
-    // A custom chord supplied via chordProvider is honored live (no restart).
     @Test func customChordProviderIsHonored() {
         let cmdOpt = NSEvent.ModifierFlags([.command, .option]).rawValue
         let monitor = GlobalHotkeyMonitor(

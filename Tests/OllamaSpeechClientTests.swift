@@ -104,7 +104,6 @@ import Testing
     @Test func prepareSkipsThePullWhenTheModelIsThere() async throws {
         http.handler = { request in
             request.url?.path == "/api/version"
-                // The extra non-string field must not read as an old engine.
                 ? Self.respond(request, 200, #"{"version":"0.41.0","build":{"commit":"abc"}}"#)
                 : Self.respond(request, 200, "{}")
         }

@@ -162,7 +162,6 @@ import WebKit
         let events = AsyncStream<Bool>.makeStream()
         let handler = BridgeProbe(continuation: events.continuation)
         configuration.userContentController.add(handler, contentWorld: ReaderWebSecurity.world, name: "glosso")
-        // Deliberately grant the test subframe access to the isolated world. Production only bootstraps main.
         configuration.userContentController.addUserScript(WKUserScript(source: """
             window.webkit.messageHandlers.glosso.postMessage({action:'ask',question:'test',session:'current'});
             if (window === window.top) {

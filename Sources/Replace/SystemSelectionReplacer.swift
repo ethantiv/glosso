@@ -3,11 +3,9 @@ import CoreGraphics
 
 @MainActor
 final class SystemSelectionReplacer: SelectionReplacing {
-    private let vKeyCode: CGKeyCode = 9  // kVK_ANSI_V
-    private let cKeyCode: CGKeyCode = 8  // kVK_ANSI_C
+    private let vKeyCode: CGKeyCode = 9
+    private let cKeyCode: CGKeyCode = 8
 
-    // ponytail: a timer, not paste detection — pasting doesn't bump changeCount, so there is nothing to observe.
-    // 1s tolerates apps that dequeue the synthetic Cmd+V late; raise it if a slow Electron target still pastes stale.
     private let restoreDelay: Duration
     private let pasteboard: NSPasteboard
     private let sleep: @Sendable (Duration) async throws -> Void
@@ -22,7 +20,6 @@ final class SystemSelectionReplacer: SelectionReplacing {
         self.sleep = sleep
     }
 
-    /// Survives across overlapping calls: the second replace must keep the *user's* clipboard, not translation #1.
     private var savedItems: [NSPasteboardItem]?
     private(set) var restoreTask: Task<Void, Never>?
 
@@ -44,7 +41,6 @@ final class SystemSelectionReplacer: SelectionReplacing {
             guard let self, !Task.isCancelled else { return }
             defer { self.savedItems = nil }
             let pasteboard = self.pasteboard
-            // Someone else owns the clipboard by now — restoring would clobber what the user just copied.
             guard pasteboard.changeCount == writtenChangeCount else { return }
             if let saved = self.savedItems { PasteboardSnapshot.restore(saved, to: pasteboard) }
         }

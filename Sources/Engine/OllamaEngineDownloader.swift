@@ -48,12 +48,7 @@ final class OllamaEngineDownloader: Sendable {
         let zip = tmp.appendingPathComponent("Ollama-darwin.zip")
         try await downloadFile(Self.downloadURL, zip, progress)
 
-        // ditto, not unzip: it preserves the metadata the signature covers (scripts/package.sh relies on the
-        // same property for our own zip), so a benign extraction artifact can't read as tampering.
         try runCommand("/usr/bin/ditto", ["-x", "-k", zip.path, tmp.path])
-        // TLS protects the transfer; this protects against a swapped archive — the binary is about to be
-        // executed, so it must carry an intact signature from Ollama's own Developer ID team (a bare
-        // --verify would accept any ad-hoc re-sign). Team 3MU9H2V9Y9 = "Infra Technologies, Inc" (Ollama).
         do {
             try runCommand("/usr/bin/codesign", [
                 "--verify", "--deep", "--strict",

@@ -8,7 +8,6 @@ struct PanelPositioningTests {
     private let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
 
     private func panelRect(topLeft: CGPoint, size: CGSize) -> CGRect {
-        // top-left y is the top edge; the bottom-left origin sits height below it.
         CGRect(
             x: topLeft.x,
             y: topLeft.y - size.height,

@@ -12,7 +12,6 @@ import Testing
         Narrator(synthesizer: synth, player: player, voice: { voice })
     }
 
-    /// Hands out `texts` one per call, then nil.
     private func source(_ texts: [String]) -> @MainActor () async -> String? {
         let queue = Locked(texts)
         return {
@@ -70,7 +69,7 @@ import Testing
 
     @Test func aNewSessionEndsThePreviousOne() async {
         let narrator = makeNarrator()
-        synth.gate = StreamGate()  // never opens: the first session stays mid-chunk
+        synth.gate = StreamGate()
         let first = Locked<[SpeechPlaybackState]>([])
         narrator.start(next: source(["Pierwszy tekst."]),
                        onState: { state in first.update { $0.append(state) } },

@@ -53,7 +53,6 @@ import Testing
         #expect(c.contains { $0 == ("went", "gone") })
     }
 
-    // A missing word is a change with nothing struck through — only the added text.
     @Test func pureInsertionHasEmptyRemoved() {
         let parts = GrammarDiff.parts(original: "I go school", corrected: "I go to school")
         let c = changes(parts)
@@ -62,7 +61,6 @@ import Testing
         #expect(c[0].added.contains("to"))
     }
 
-    // An extra word is a change with only struck-through text, nothing added.
     @Test func pureDeletionHasEmptyAdded() {
         let parts = GrammarDiff.parts(original: "I really go", corrected: "I go")
         let c = changes(parts)

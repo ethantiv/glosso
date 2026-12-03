@@ -1,8 +1,5 @@
 import Foundation
 
-/// Peels what a model wraps its answer in: a markdown fence and an echoed prompt wrapper, in either nesting order.
-/// Lives in the prompt layer so every backend's answer is cleaned once, in `PromptRunning` — not per call site,
-/// where a forgotten unwrap reintroduces the literal `<block>` wrapper Flash Lite is known to echo.
 enum ModelOutput {
     static func unwrap(_ text: String) -> String {
         var current = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -23,7 +20,6 @@ enum ModelOutput {
         return peeled.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Both ends anchored and the same tag required on both, so a legitimate inline tag can never be mistaken for a wrapper.
     private static func peelWrapper(_ text: String) -> String {
         let peeled = text.replacingOccurrences(
             of: #"(?is)\A<\s*(block|text|article)\s*>\s*(.*?)\s*<\s*/\s*\1\s*>\z"#,

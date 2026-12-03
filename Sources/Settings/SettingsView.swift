@@ -3,7 +3,6 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var store: SettingsStore
     let lister: any ModelListing
-    /// Ollama's cloud host, listing what it serves — a different lister, not a different protocol.
     let cloudLister: any ModelListing
     let engine: any EngineProviding
     let modelManager: any ModelManaging
@@ -24,7 +23,6 @@ struct SettingsView: View {
         }
     }
 
-    /// The active pick is always in the list, even when it isn't installed yet — otherwise the picker blanks out and nothing on screen names the model in use.
     private var installedModelChoices: [String] {
         var ids = Set(models.filter { !SpeechAudio.isSpeechModel($0) })
         ids.insert(store.modelName)
@@ -51,7 +49,6 @@ struct SettingsView: View {
                 if store.provider == .ollamaCloud { ollamaCloudSection }
             }
 
-            // Either cloud falls back to this one on a spent quota or a dead key, so it has to be installable here.
             Section(store.provider == .local ? loc("Model", "Model") : loc("Model zapasowy", "Fallback model")) {
                 Picker(loc("Aktywny model", "Active model"), selection: $store.modelName) {
                     ForEach(installedModelChoices, id: \.self) { id in
@@ -63,7 +60,6 @@ struct SettingsView: View {
                         Text(Self.keepAliveLabel(minutes)).tag(minutes)
                     }
                 }
-                // Collapsed under a cloud engine: this is the fallback then, not the model the user picks day to day.
                 DisclosureGroup(loc("Modele do pobrania", "Models to download"), isExpanded: $catalogExpanded) {
                     ModelCatalogList(
                         installed: models,
@@ -82,8 +78,6 @@ struct SettingsView: View {
             }
 
             Section(loc("Skróty", "Shortcuts")) {
-                // An HStack, not LabeledContent: the recorder is an NSView with a fixed height, and LabeledContent
-                // drops it below the label's baseline instead of centring it on the row.
                 chordRow(loc("Popraw w miejscu", "Fix in place"),
                          chord: $store.fixChord, other: store.translateInPlaceChord)
                 chordRow(loc("Tłumacz w miejscu", "Translate in place"),
@@ -102,7 +96,6 @@ struct SettingsView: View {
             ollamaCloudModels = (try? await cloudLister.availableModels()) ?? []
         }
         .task {
-            // The counter is the point of the row — a value frozen at window-open is worse than none.
             while !Task.isCancelled {
                 quota = await limiter.quotaUsage(model: store.cloudModel)
                 try? await Task.sleep(for: .seconds(5))
@@ -111,8 +104,6 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var cloudSection: some View {
-        // The Keychain read lives here, not on the window: under the local provider this section never renders, and
-        // asking for the login password to fill a field nobody can see is the whole bug this avoids.
         SecureField(loc("Klucz API", "API key"), text: $store.apiKey)
             .task { store.loadGoogleAPIKey() }
         Link(loc("Pobierz darmowy klucz w Google AI Studio",
@@ -206,13 +197,8 @@ struct SettingsView: View {
     }
 }
 
-/// Three things the Settings scene can't say for itself: an `LSUIElement` app's window has to follow to whichever Space
-/// is active; the system-composed title ("Glosso Settings") comes from the unlocalized bundle even on a Polish system;
-/// and a `Settings` scene ships without `.resizable` whatever `windowResizability` says, so the zoom button stays dead
-/// and the form can't be grown — which is exactly what "support arbitrary window sizes" rules out.
 private struct SettingsWindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> ConfiguringView { ConfiguringView() }
-    // Every body re-eval lands here, including the 5s quota tick — ConfiguringView no-ops unless the content changed.
     func updateNSView(_ nsView: ConfiguringView, context: Context) { nsView.scheduleFit() }
 
     final class ConfiguringView: NSView {
@@ -228,8 +214,6 @@ private struct SettingsWindowConfigurator: NSViewRepresentable {
             scheduleFit()
         }
 
-        // Never inside the layout pass: resizing a window from within its own layout is the recursion that overflowed
-        // the stack in the popup. The next runloop turn is also when the new content is measurable.
         func scheduleFit() {
             guard !fitScheduled else { return }
             fitScheduled = true
@@ -241,19 +225,13 @@ private struct SettingsWindowConfigurator: NSViewRepresentable {
 
         private func fitWindowToContent() {
             guard let window, !window.inLiveResize, let root = window.contentView else { return }
-            // A window that isn't on a screen yet has no ceiling to clamp to — retry next turn rather than cache a
-            // height measured against the window's own current size, which would pin it there for good.
             guard let visible = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
             let content = SettingsWindowSizing.formContentHeight(in: root) ?? SettingsWindowSizing.fallbackHeight
-            // The user's own drag survives every re-render; only a changed content height replaces it.
             guard abs((lastContentHeight ?? -1) - content) > 1 else { return }
             lastContentHeight = content
-            // Measured off the window itself: frameRect(forContentRect:) reports no title bar here and cuts the last row.
             let chrome = window.frame.height - window.contentLayoutRect.height
             var frame = window.frame
             frame.size.height = min(content + chrome, visible.height)
-            // Top-left pinned, then clamped like the popup: growing downward off the screen edge would hide the very
-            // rows this sizing exists to show.
             let topLeft = PanelPositioning.clampedTopLeft(
                 CGPoint(x: frame.minX, y: window.frame.maxY),
                 panelSize: frame.size,
@@ -266,8 +244,6 @@ private struct SettingsWindowConfigurator: NSViewRepresentable {
     }
 }
 
-/// The grouped Form is scroll-backed, and a scroll view under a concrete proposal reports the window's height, not its
-/// content's — so the real number comes from the document view, the one place AppKit keeps it.
 @MainActor
 enum SettingsWindowSizing {
     static let fallbackHeight: CGFloat = 760

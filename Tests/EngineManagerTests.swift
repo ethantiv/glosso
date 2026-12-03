@@ -3,7 +3,6 @@ import Synchronization
 import Testing
 @testable import Glosso
 
-// Each test owns an isolated HTTP fixture.
 @Suite struct EngineManagerTests {
     private let http = HTTPFixture()
     private func makeSession() -> URLSession {
@@ -27,7 +26,6 @@ import Testing
     }
 
     @Test func resolvedBaseURLNeverProvisions() async {
-        // No handler installed: any request would fail, and a spawn would need a binary — neither happens.
         let engine = EngineManager(session: makeSession())
         #expect(await engine.resolvedBaseURL().absoluteString == "http://localhost:11434/api/generate")
     }
@@ -44,7 +42,6 @@ import Testing
         let probes = Mutex(0)
         http.handler = { request in
             probes.withLock { $0 += 1 }
-            // Slow enough that the second caller arrives while the first start is still in flight.
             Thread.sleep(forTimeInterval: 0.2)
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (response, #"{"version":"0.30.10"}"#.data(using: .utf8)!)
@@ -54,7 +51,6 @@ import Testing
         async let ensured: Void = engine.ensureEngine(progress: { _ in })
         async let url = engine.activeBaseURL()
         _ = try await (ensured, url)
-        // Two starts would each probe (and, without a reachable Ollama, each spawn a `serve` that kills the other).
         #expect(probes.withLock { $0 } == 1)
     }
 }

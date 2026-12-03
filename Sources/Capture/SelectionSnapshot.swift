@@ -1,7 +1,6 @@
 import ApplicationServices
 import Foundation
 
-/// Main-actor confined: retains the actual AX element, not just the application's PID.
 @MainActor
 struct SelectionSnapshot {
     let pid: pid_t
@@ -16,7 +15,6 @@ struct SelectionSnapshot {
     }
 }
 
-/// A stream must explicitly finish before it can overwrite the user's selection.
 struct ReplacementOutput {
     private(set) var text = ""
     private var completed = false

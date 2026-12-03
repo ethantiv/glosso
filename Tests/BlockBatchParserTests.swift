@@ -18,7 +18,6 @@ import Testing
     }
 
     @Test func ignoresProseFencesAndAnEchoedWrapperAroundTheSegments() {
-        // Scanning rather than anchoring is what makes the model's packaging habits free to ignore.
         let answer = """
         Oto tłumaczenie:
         ```html
@@ -29,7 +28,6 @@ import Testing
     }
 
     @Test func rejectsAMissingSegment() {
-        // The corruption case: two blocks merged into one answer would otherwise leave a block silently untranslated.
         #expect(BlockBatchParser.parse("<seg id=\"1\">Pierwszy i drugi</seg>", ids: [1, 2]) == nil)
     }
 
@@ -39,7 +37,6 @@ import Testing
     }
 
     @Test func rejectsReorderedSegments() {
-        // Reordering is the visible symptom of the model losing track of which text belongs to which id.
         #expect(BlockBatchParser.parse("<seg id=\"2\">B</seg><seg id=\"1\">A</seg>", ids: [1, 2]) == nil)
     }
 

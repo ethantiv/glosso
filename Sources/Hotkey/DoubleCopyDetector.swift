@@ -14,7 +14,6 @@ struct DoubleCopyDetector: DoubleKeyDetecting {
             return false
         }
         if now - previous <= window {
-            // Reset so a third rapid Cmd+C does not form a second pair with the second press.
             lastCopy = nil
             return true
         }

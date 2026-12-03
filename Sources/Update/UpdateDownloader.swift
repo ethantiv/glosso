@@ -3,7 +3,6 @@ import Foundation
 
 enum UpdateDownloader {
     static func download(_ asset: URL, session: URLSession = .shared) async {
-        // A bare return here was indistinguishable from success — the user waited for a download that never came.
         guard let downloads = try? FileManager.default.url(
             for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: false
         ) else { return reportFailure() }

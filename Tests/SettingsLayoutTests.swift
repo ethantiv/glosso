@@ -19,19 +19,14 @@ private struct StubModelManager: ModelManaging {
     func delete(_ model: String) async throws {}
 }
 
-/// The window sizes itself from `formContentHeight`, so a probe that stops finding the scroll view, or a section that
-/// pushes the form past the screen, would silently bring back the scrolling this replaced.
 @MainActor
 @Suite("Settings layout")
 struct SettingsLayoutTests {
-    // A 13-inch MacBook's visible height is ~930pt; below 800 leaves room for the title bar and a margin.
     private let ceiling: CGFloat = 800
 
     @Test("every engine's form fits one screen without scrolling")
     func formFitsOnOneScreen() {
         for provider in LLMProvider.allCases {
-            // No-op key readers: the cloud sections' SecureFields read the Keychain on appear, which on a re-signed
-            // build pops the login-password dialog and stalls the run. The measured layout is the same either way.
             let store = SettingsStore(defaults: TestDefaults(),
                                       systemLanguages: ["pl-PL"],
                                       readAPIKey: { nil },
@@ -45,7 +40,6 @@ struct SettingsLayoutTests {
                 modelManager: StubModelManager(),
                 limiter: GeminiRateLimiter(store: DefaultsRef(TestDefaults()))
             ))
-            // In a window, or SwiftUI never lays the scroll content out and the document view measures zero.
             let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 520, height: 2000),
                                   styleMask: [.titled], backing: .buffered, defer: false)
             window.contentView = host

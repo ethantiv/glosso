@@ -13,7 +13,6 @@ struct SavedArticleMetadata: Codable, Sendable {
     }
 }
 
-/// Owns every filesystem operation the reader performs. UI receives values, never file handles.
 actor ReaderRepository {
     private let cache: ReaderCache
     private var saved: SavedArticleStore
@@ -85,8 +84,6 @@ actor ReaderRepository {
         sweep()
     }
     private func isLive(_ entry: SavedArticleMetadata) -> Bool { saved.isLive(pinned: entry.pinned, savedAt: entry.savedAt) }
-    /// Housekeeping, so best effort: a failed delete must not fail the article that triggered it. The entry stays
-    /// indexed (and filtered out of `list`) and is retried on the next sweep.
     private func sweep() {
         for entry in (index ?? [:]).values where !isLive(entry) {
             observeIO()

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Advances only when the test says so; real time is reserved for the suite's hang watchdog.
 actor ManualTestClock {
     private struct Sleeper {
         let deadline: Duration

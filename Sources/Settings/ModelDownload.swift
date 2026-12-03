@@ -11,8 +11,6 @@ func downloadModel(
     try await engine.ensureEngine(progress: { p in
         Task { @MainActor in progress(p * engineShare) }
     })
-    // Summed across layers, keyed by each line's status (it carries the layer digest): a single layer's
-    // completed/total is not the pull — a small layer finishing first would show a full bar for the whole blob.
     var layers: [String: (completed: Int64, total: Int64)] = [:]
     for try await step in modelManager.pull(model) {
         guard step.total > 0 else { continue }

@@ -1,7 +1,5 @@
 import Foundation
 
-
-/// One registration per test; requests can never pick up another test's response.
 final class HTTPFixture: @unchecked Sendable {
     typealias Handler = (URLRequest) throws -> (HTTPURLResponse, Data)
     private let id = UUID().uuidString

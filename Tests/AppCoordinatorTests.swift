@@ -160,7 +160,7 @@ import Testing
     @Test func translatesOnceClipboardBecomesReady() async {
         let llm = FakeLLMClient(events: [.token("He"), .token("llo"), .finished(doneReason: "stop")])
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = 2   // first two polls report nothing yet
+        reader.readyAfterAttempts = 2
         reader.text = "Dzień dobry"
         let popup = FakePopup()
         let settings = makeSettings(model: "test-model", second: .english, formality: .formal)
@@ -230,7 +230,7 @@ import Testing
     @Test func axFallbackAlsoRoutesURLsToTheReader() async {
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = nil   // pasteboard never delivers
+        reader.readyAfterAttempts = nil
         let axReader = FakeAXSelectionReader()
         axReader.text = "https://example.com/artykul"
         let popup = FakePopup()
@@ -263,7 +263,7 @@ import Testing
     @Test func timeoutReportsFetchFailureNotEmptySelection() async {
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = nil   // never ready
+        reader.readyAfterAttempts = nil
         let popup = FakePopup()
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup)
         defer { coordinator.stop() }
@@ -278,12 +278,12 @@ import Testing
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
-        reader.landedChangeCount = 5   // the gesture's copy, already landed at callback time
+        reader.landedChangeCount = 5
         reader.text = "select from the terminal"
         let popup = FakePopup()
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup)
         defer { coordinator.stop() }
-        coordinator.trailingChangeCounts = [4]   // snapshot from before the gesture
+        coordinator.trailingChangeCounts = [4]
 
         await coordinator.captureAndTranslate(baseline: 5, at: .zero)
 
@@ -295,12 +295,12 @@ import Testing
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
-        reader.landedChangeCount = 5   // stale content, copied long before this gesture
+        reader.landedChangeCount = 5
         reader.text = "stare dane sprzed kwadransa"
         let popup = FakePopup()
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup)
         defer { coordinator.stop() }
-        coordinator.trailingChangeCounts = [5]   // the snapshot already saw this copy
+        coordinator.trailingChangeCounts = [5]
 
         await coordinator.captureAndTranslate(baseline: 5, at: .zero)
 
@@ -312,14 +312,14 @@ import Testing
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
-        reader.landedChangeCount = 5   // unrelated copy, landed before the gesture
+        reader.landedChangeCount = 5
         reader.text = "skopiowane chwilę wcześniej, niezwiązane"
         let axReader = FakeAXSelectionReader()
         axReader.text = "faktyczne bieżące zaznaczenie"
         let popup = FakePopup()
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup, axReader: axReader)
         defer { coordinator.stop() }
-        coordinator.trailingChangeCounts = [4]   // snapshot predates the unrelated copy
+        coordinator.trailingChangeCounts = [4]
 
         await coordinator.captureAndTranslate(baseline: 5, at: .zero)
 
@@ -339,13 +339,13 @@ import Testing
         coordinator.handleDoubleCopy(baseline: 0)
         await popup.firstToken.wait()
         let previousCapture = coordinator.captureTask
-        #expect(popup.tokens == ["first"])   // capture #1 is suspended mid-stream
+        #expect(popup.tokens == ["first"])
 
-        reader.readyAfterAttempts = nil       // #2 just polls; it won't stream and muddy the tokens
+        reader.readyAfterAttempts = nil
         coordinator.handleDoubleCopy(baseline: 0)
-        #expect(popup.dismissCount == 1)      // #1's popup torn down
+        #expect(popup.dismissCount == 1)
 
-        gate.release()                        // resume #1 — it is cancelled, must not append "late"
+        gate.release()
         await previousCapture?.value
         #expect(popup.tokens == ["first"])
     }
@@ -420,23 +420,23 @@ import Testing
         let previousCapture = coordinator.captureTask
         #expect(popup.tokens == ["first"])
 
-        popup.dismiss()                       // onDismiss wiring should cancel the capture
+        popup.dismiss()
         #expect(popup.dismissCount == 1)
         gate.release()
         await previousCapture?.value
-        #expect(popup.tokens == ["first"])    // cancelled capture never appended "late"
+        #expect(popup.tokens == ["first"])
     }
 
     @Test func captureRequiresChangeCountStrictlyAboveBaseline() async {
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
-        reader.landedChangeCount = 7          // copy lands at change count 7
+        reader.landedChangeCount = 7
         let popup = FakePopup()
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup)
         defer { coordinator.stop() }
 
-        await coordinator.captureAndTranslate(baseline: 7, at: .zero)   // equal, not above
+        await coordinator.captureAndTranslate(baseline: 7, at: .zero)
 
         #expect(llm.recorder.receivedText == nil)
         #expect(popup.errorMessage == loc("Nie udało się pobrać zaznaczenia. Spróbuj ponownie.", "Couldn't read the selection. Try again."))
@@ -530,7 +530,7 @@ import Testing
         let llm = FakeLLMClient()
         let axReader = FakeAXSelectionReader()
         axReader.text = nil
-        let reader = FakePasteboardReader()    // readyAfterAttempts nil → never lands
+        let reader = FakePasteboardReader()
         let replacer = FakeSelectionReplacer()
         var messages: [String] = []
         let coordinator = AppCoordinator(
@@ -544,7 +544,7 @@ import Testing
 
         await coordinator.fixGrammarInPlace(sourcePID: 42)
 
-        #expect(replacer.copyCount == 1)        // the fallback was attempted
+        #expect(replacer.copyCount == 1)
         #expect(replacer.replacedText == nil)
         #expect(llm.recorder.receivedText == nil)
         #expect(messages.count == 1)
@@ -557,7 +557,6 @@ import Testing
         let axReader = FakeAXSelectionReader()
         axReader.text = nil
         let replacer = FakeSelectionReplacer()
-        // The target app's copy lands on the pasteboard, but too late or unreadable for the poll.
         replacer.onCopy = { [pasteboard] in
             pasteboard.clearContents()
             pasteboard.setString("selection", forType: .string)
@@ -581,11 +580,11 @@ import Testing
     @Test func fixGrammarReadsASelectionTheTerminalCopiedOnSelection() async {
         let llm = FakeLLMClient(events: [.token("the cat"), .finished(doneReason: "stop")])
         let axReader = FakeAXSelectionReader()
-        axReader.text = nil                    // terminals expose no AXSelectedText
+        axReader.text = nil
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
-        reader.landedChangeCount = 5           // copied when the mouse selected it...
-        reader.currentChangeCount = 5          // ...so the chord's own baseline is post-copy
+        reader.landedChangeCount = 5
+        reader.currentChangeCount = 5
         reader.text = "teh cat"
         let replacer = FakeSelectionReplacer()
         var messages: [String] = []
@@ -597,7 +596,7 @@ import Testing
             frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard, notify: { messages.append($0) }
         )
         defer { coordinator.stop() }
-        coordinator.trailingChangeCounts = [4]  // snapshot from before the selection
+        coordinator.trailingChangeCounts = [4]
 
         await coordinator.fixGrammarInPlace(sourcePID: 42)
 
@@ -608,10 +607,10 @@ import Testing
     @Test func fixGrammarRefusesAClipboardOlderThanTheSnapshot() async {
         let llm = FakeLLMClient(events: [.token("the cat"), .finished(doneReason: "stop")])
         let axReader = FakeAXSelectionReader()
-        axReader.text = nil                    // terminals expose no AXSelectedText
+        axReader.text = nil
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
-        reader.landedChangeCount = 5           // stale clipboard, copied long before the chord
+        reader.landedChangeCount = 5
         reader.currentChangeCount = 5
         reader.text = "hasło skopiowane kwadrans temu"
         var messages: [String] = []
@@ -623,7 +622,7 @@ import Testing
             frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard, notify: { messages.append($0) }
         )
         defer { coordinator.stop() }
-        coordinator.trailingChangeCounts = [5]  // the snapshot already saw this copy
+        coordinator.trailingChangeCounts = [5]
 
         await coordinator.fixGrammarInPlace(sourcePID: 42)
 
@@ -634,9 +633,9 @@ import Testing
     @Test func fixGrammarFallbackInTerminalCopiesToClipboard() async {
         let llm = FakeLLMClient(events: [.token("the cat"), .finished(doneReason: "stop")])
         let axReader = FakeAXSelectionReader()
-        axReader.text = nil                     // AX read yields nothing
+        axReader.text = nil
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = 0           // the synthetic copy lands immediately
+        reader.readyAfterAttempts = 0
         reader.text = "teh cat"
         let replacer = FakeSelectionReplacer()
         var messages: [String] = []
@@ -655,7 +654,7 @@ import Testing
         #expect(replacer.copyCount == 1)
         #expect(llm.recorder.receivedAction == .fixGrammar)
         #expect(llm.recorder.receivedText == "teh cat")
-        #expect(replacer.replacedText == nil)   // no paste — would append in a terminal
+        #expect(replacer.replacedText == nil)
         #expect(messages.count == 1)
         #expect(pasteboard.string(forType: .string) == "the cat")
     }
@@ -663,9 +662,9 @@ import Testing
     @Test func fixGrammarFreshCopyInNonTerminalCopiesWithoutVerifiedTarget() async {
         let llm = FakeLLMClient(events: [.token("the cat"), .finished(doneReason: "stop")])
         let axReader = FakeAXSelectionReader()
-        axReader.text = nil                     // AX read yields nothing
+        axReader.text = nil
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = 0           // the synthetic copy lands immediately
+        reader.readyAfterAttempts = 0
         reader.text = "teh cat"
         let replacer = FakeSelectionReplacer()
         var messages: [String] = []
@@ -690,7 +689,7 @@ import Testing
     @Test func fixGrammarEmptyAXReadThroughoutStillCopiesWithoutVerifiedTarget() async {
         let llm = FakeLLMClient(events: [.token("the cat"), .finished(doneReason: "stop")])
         let axReader = FakeAXSelectionReader()
-        axReader.text = ""                      // non-nil empty, before and after
+        axReader.text = ""
         let reader = FakePasteboardReader()
         reader.readyAfterAttempts = 0
         reader.text = "teh cat"
@@ -742,7 +741,7 @@ import Testing
     @Test func fixGrammarCopiesToClipboardWhenSelectionCollapsed() async {
         let llm = FakeLLMClient(events: [.token("the cat"), .finished(doneReason: "stop")])
         let axReader = FakeAXSelectionReader()
-        axReader.texts = ["teh cat", ""]    // read for capture, then collapsed at paste
+        axReader.texts = ["teh cat", ""]
         let replacer = FakeSelectionReplacer()
         var messages: [String] = []
         let coordinator = AppCoordinator(
@@ -757,7 +756,7 @@ import Testing
         await coordinator.fixGrammarInPlace(sourcePID: 42)
 
         #expect(llm.recorder.receivedText == "teh cat")
-        #expect(replacer.replacedText == nil)   // no paste — would insert at cursor
+        #expect(replacer.replacedText == nil)
         #expect(messages.count == 1)
         #expect(pasteboard.string(forType: .string) == "the cat")
     }
@@ -772,7 +771,7 @@ import Testing
             llm: llm, monitor: FakeHotkeyMonitor(),
             reader: FakePasteboardReader(), axReader: axReader, popup: FakePopup(),
             settings: makeSettings(), replacer: replacer,
-            frontmostPID: { 99 },           // now a different app than the captured PID
+            frontmostPID: { 99 },
             frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard, notify: { messages.append($0) }
         )
         defer { coordinator.stop() }
@@ -815,7 +814,7 @@ import Testing
         await coordinator.captureAndTranslate(baseline: 0, at: .zero)
         #expect(llm.recorder.receivedFormality == .automatic)
 
-        popup.onSelectFormality?(.formal)   // user clicked the tone pill
+        popup.onSelectFormality?(.formal)
         await coordinator.captureTask?.value
 
         #expect(settings.formality == .formal)
@@ -861,7 +860,6 @@ import Testing
 
     // MARK: Action palette (issue #23)
 
-    // The first capture always runs the Translate verb.
     @Test func firstCaptureRunsTranslate() async {
         let llm = FakeLLMClient(events: [.token("Hi"), .finished(doneReason: "stop")])
         let reader = FakePasteboardReader()
@@ -934,7 +932,6 @@ import Testing
         #expect(popup.presentedDirection == .fromPrimary(.polish, .english))
     }
 
-    // Changing the verb before any text was captured is a no-op (nothing to re-run).
     @Test func pickingVerbBeforeCaptureIsNoop() {
         let llm = FakeLLMClient()
         let popup = FakePopup()
@@ -963,7 +960,7 @@ import Testing
         await coordinator.captureAndTranslate(baseline: 0, at: .zero)
         #expect(llm.recorder.receivedText == "Dzień dobry")
 
-        popup.onRetranslate?("Poprawiony tekst")   // user edited the source and hit Przetłumacz
+        popup.onRetranslate?("Poprawiony tekst")
         await coordinator.captureTask?.value
 
         #expect(popup.restartCount == 1)
@@ -972,7 +969,6 @@ import Testing
         #expect(popup.presentedSourceText == "Poprawiony tekst")
     }
 
-    // Re-translating before any text was captured is a no-op (nothing to re-run).
     @Test func retranslateBeforeCaptureIsNoop() {
         let llm = FakeLLMClient()
         let popup = FakePopup()
@@ -986,7 +982,6 @@ import Testing
         #expect(llm.recorder.receivedText == nil)
     }
 
-    // An empty edit is ignored — there is nothing meaningful to translate.
     @Test func retranslateWithEmptyTextIsNoop() async {
         let llm = FakeLLMClient(events: [.token("…"), .finished(doneReason: "stop")])
         let reader = FakePasteboardReader()
@@ -1024,7 +1019,7 @@ import Testing
         #expect(result == ["świetny", "wspaniały"])
         #expect(llm.recorder.altWord == "wspaniały")
         #expect(llm.recorder.altTranslation == "To jest wspaniały")
-        #expect(llm.recorder.altSource == "This is great")   // the captured source
+        #expect(llm.recorder.altSource == "This is great")
         #expect(llm.recorder.altSecond == .english)
     }
 
@@ -1078,7 +1073,7 @@ import Testing
         #expect(llm.recorder.synWord == "szybko")
         #expect(llm.recorder.synText == "Pobiegł szybko.")
         #expect(llm.recorder.synModel != nil)
-        #expect(llm.recorder.altWord == nil)   // not the translation prompt
+        #expect(llm.recorder.altWord == nil)
     }
 
     @Test func fetchAlternativesUnderTranslateStillAsksForAlternatives() async {
@@ -1137,7 +1132,7 @@ import Testing
         #expect(llm.recorder.swapOriginal == "dom")
         #expect(llm.recorder.swapChosen == "mieszkanie")
         #expect(llm.recorder.swapText == "Kupiłem nowy dom.")
-        #expect(llm.recorder.rewordOriginal == nil)   // not the translation reword
+        #expect(llm.recorder.rewordOriginal == nil)
     }
 
     @Test func undoAfterASynonymSwapDropsTheFixGrammarCache() async {
@@ -1149,17 +1144,17 @@ import Testing
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup, prefetchLingerMs: 600_000)
         defer { coordinator.stop() }
 
-        await coordinator.captureAndTranslate(baseline: 0, at: .zero)   // translate, runCount 1
-        coordinator.handleActionChange(.fixGrammar)                     // fix, runCount 2
+        await coordinator.captureAndTranslate(baseline: 0, at: .zero)
+        coordinator.handleActionChange(.fixGrammar)
         await coordinator.captureTask?.value
-        coordinator.handlePickAlternative(original: "a", chosen: "b", translation: "X") // swap overwrites .fixGrammar
+        coordinator.handlePickAlternative(original: "a", chosen: "b", translation: "X")
         await coordinator.captureTask?.value
         #expect(llm.recorder.runCount == 2)
 
-        coordinator.handleUndo()                                        // must drop the swapped .fixGrammar entry
-        coordinator.handleActionChange(.translate)                      // cached → no run
+        coordinator.handleUndo()
+        coordinator.handleActionChange(.translate)
         await coordinator.captureTask?.value
-        coordinator.handleActionChange(.fixGrammar)                     // cache gone → must re-run → 3
+        coordinator.handleActionChange(.fixGrammar)
         await coordinator.captureTask?.value
         #expect(llm.recorder.runCount == 3)
     }
@@ -1183,7 +1178,7 @@ import Testing
         #expect(result == "Rzeczownik rodzaju żeńskiego.")
         #expect(llm.recorder.explainWord == "przeszłość")
         #expect(llm.recorder.explainTranslation == "To jest przeszłość")
-        #expect(llm.recorder.explainSource == "die Vergangenheit")   // the captured source
+        #expect(llm.recorder.explainSource == "die Vergangenheit")
         #expect(llm.recorder.explainSecond == .german)
     }
 
@@ -1237,7 +1232,7 @@ import Testing
         #expect(llm.recorder.registerCurrent == "Könntest du kommen?")
         #expect(llm.recorder.registerFrom == .formal)
         #expect(llm.recorder.registerTo == .informal)
-        #expect(llm.recorder.registerSource == "Czy mógłby Pan przyjść?")   // the captured source
+        #expect(llm.recorder.registerSource == "Czy mógłby Pan przyjść?")
         #expect(llm.recorder.registerSecond == .german)
     }
 
@@ -1290,15 +1285,12 @@ import Testing
         #expect(llm.recorder.fixError == "has went")
         #expect(llm.recorder.fixCorrection == "have gone")
         #expect(llm.recorder.fixCorrected == "I have gone to school")
-        #expect(llm.recorder.fixOriginal == "i has went to school")   // the captured original
+        #expect(llm.recorder.fixOriginal == "i has went to school")
         #expect(llm.recorder.fixSecond == .english)
-        // English text under an English second language → the English rule base.
         #expect(llm.recorder.fixEnglishRules == true)
-        // The explanation style grounding always mirrors the direction gate.
         #expect(llm.recorder.fixStyle == true)
     }
 
-    // Polish text keeps the Polish rule base even with an English second language.
     @Test func fetchFixReasonKeepsPolishRulesForPolishText() async {
         let llm = FakeLLMClient(fixReason: "x")
         let reader = FakePasteboardReader()
@@ -1382,7 +1374,7 @@ import Testing
         #expect(llm.recorder.rewordOriginal == "wspaniały")
         #expect(llm.recorder.rewordChosen == "świetny")
         #expect(llm.recorder.rewordTranslation == "To jest wspaniały")
-        #expect(llm.recorder.rewordSource == "This is great")   // the captured source
+        #expect(llm.recorder.rewordSource == "This is great")
         #expect(llm.recorder.rewordSecond == .english)
         #expect(llm.recorder.rewordFormality == .formal)
     }
@@ -1427,7 +1419,7 @@ import Testing
             llm: llm, monitor: FakeHotkeyMonitor(), reader: reader,
             axReader: FakeAXSelectionReader(), popup: popup, settings: makeSettings(),
             replacer: replacer, pollStepMs: 1, pollMaxAttempts: 5,
-            frontmostPID: { 999 }, frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard // a different app is frontmost now
+            frontmostPID: { 999 }, frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard
         )
         defer { coordinator.stop() }
 
@@ -1510,7 +1502,7 @@ import Testing
     @Test func fallsBackToAXSelectionWhenClipboardNeverLands() async {
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = nil   // clipboard never updates
+        reader.readyAfterAttempts = nil
         let ax = FakeAXSelectionReader()
         ax.text = "Dzień dobry"
         let popup = FakePopup()
@@ -1576,7 +1568,7 @@ import Testing
     @Test func axFallbackBailsWhenFrontmostAppChanged() async {
         let llm = FakeLLMClient()
         let reader = FakePasteboardReader()
-        reader.readyAfterAttempts = nil   // clipboard never lands → AX fallback territory
+        reader.readyAfterAttempts = nil
         let ax = FakeAXSelectionReader()
         ax.text = "another app's selection"
         let popup = FakePopup()
@@ -1584,7 +1576,7 @@ import Testing
             llm: llm, monitor: FakeHotkeyMonitor(), reader: reader,
             axReader: ax, popup: popup, settings: makeSettings(),
             pollStepMs: 1, pollMaxAttempts: 5,
-            frontmostPID: { 999 }, frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard // the app focused *now* differs from the source below
+            frontmostPID: { 999 }, frontmostBundleID: { "com.apple.TextEdit" }, pasteboard: pasteboard
         )
         defer { coordinator.stop() }
 
@@ -1658,11 +1650,9 @@ import Testing
         defer { coordinator.stop() }
 
         await coordinator.captureAndTranslate(baseline: 0, at: .zero)
-        // Await any accidentally scheduled prefetch before asserting that none was scheduled.
         await coordinator.prefetchTask?.value
         #expect(coordinator.prefetchTask == nil)
 
-        // The cloud meters every request, including speculative corrections.
         #expect(llm.recorder.runCount == 1)
     }
 
@@ -1681,8 +1671,8 @@ import Testing
 
         coordinator.handleActionChange(.fixGrammar)
         await coordinator.captureTask?.value
-        #expect(llm.recorder.runCount == runsBefore)   // served from cache
-        #expect(popup.tokens == ["X"])                 // the cached result replayed
+        #expect(llm.recorder.runCount == runsBefore)
+        #expect(popup.tokens == ["X"])
     }
 
     @Test func changingToneInvalidatesTheActionCache() async {
@@ -1694,17 +1684,17 @@ import Testing
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup, prefetchLingerMs: 600_000)
         defer { coordinator.stop() }
 
-        await coordinator.captureAndTranslate(baseline: 0, at: .zero)   // translate cached, runCount 1
-        coordinator.handleActionChange(.fixGrammar)                     // miss → run, runCount 2
+        await coordinator.captureAndTranslate(baseline: 0, at: .zero)
+        coordinator.handleActionChange(.fixGrammar)
         await coordinator.captureTask?.value
 
-        coordinator.handleActionChange(.translate)                      // cached from foreground → no run
+        coordinator.handleActionChange(.translate)
         await coordinator.captureTask?.value
         #expect(llm.recorder.runCount == 2)
 
-        coordinator.handleFormalityChange(.formal)                      // clears cache + re-runs translate → 3
+        coordinator.handleFormalityChange(.formal)
         await coordinator.captureTask?.value
-        coordinator.handleActionChange(.fixGrammar)                     // cache was cleared → must re-run → 4
+        coordinator.handleActionChange(.fixGrammar)
         await coordinator.captureTask?.value
         #expect(llm.recorder.runCount == 4)
     }
@@ -1718,12 +1708,12 @@ import Testing
         let coordinator = makeCoordinator(llm: llm, reader: reader, popup: popup, prefetchLingerMs: 600_000)
         defer { coordinator.stop() }
 
-        await coordinator.captureAndTranslate(baseline: 0, at: .zero)   // translate cached, runCount 1
-        coordinator.handlePickAlternative(original: "a", chosen: "b", translation: "X") // reword overwrites .translate
+        await coordinator.captureAndTranslate(baseline: 0, at: .zero)
+        coordinator.handlePickAlternative(original: "a", chosen: "b", translation: "X")
         await coordinator.captureTask?.value
 
-        coordinator.handleUndo()                                        // must drop the reworded .translate entry
-        coordinator.handleActionChange(.translate)                      // cache gone → must re-run → 2
+        coordinator.handleUndo()
+        coordinator.handleActionChange(.translate)
         await coordinator.captureTask?.value
         #expect(llm.recorder.runCount == 2)
     }

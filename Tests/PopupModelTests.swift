@@ -34,11 +34,11 @@ import Testing
         let model = PopupModel()
         model.capturedSource = "aa bb cc dd ee ff gg hh"
 
-        model.text = "a2 bb c2 dd e2 ff gg hh"   // three separated substitutions
+        model.text = "a2 bb c2 dd e2 ff gg hh"
         #expect(model.diffChangeCount == 3)
         #expect(model.splitFixView == false)
 
-        model.text = "a2 bb c2 dd e2 ff g2 hh"   // a fourth crosses the threshold
+        model.text = "a2 bb c2 dd e2 ff g2 hh"
         #expect(model.diffChangeCount == 4)
         #expect(model.splitFixView == true)
     }
@@ -117,7 +117,6 @@ import Testing
 
         model.snapshotForUndo()
 
-        // The reword replaces the result.
         model.text = "nowa, gorsza wersja"
         model.truncated = false
 
@@ -127,7 +126,6 @@ import Testing
         #expect(model.truncated == true)
         #expect(model.phase == .done)
         #expect(model.errorMessage == nil)
-        // Single level: after one undo there is nothing left to undo.
         #expect(model.canUndo == false)
     }
 
@@ -169,7 +167,6 @@ import Testing
         model.clearUndo()
 
         #expect(model.canUndo == false)
-        // undo() is a no-op once the snapshot is cleared.
         model.text = "bieżąca"
         model.undo()
         #expect(model.text == "bieżąca")
@@ -224,7 +221,7 @@ import Testing
         #expect(model.fixReasonMode == false)
         #expect(model.showingExplanation == false)
         #expect(model.dropdownVisible == true)
-        #expect(model.alternatives == ["prędzej"])   // back without refetching
+        #expect(model.alternatives == ["prędzej"])
     }
 
     @Test func openFixReasonWithoutAWordOpensStraightOntoTheReason() {
@@ -286,7 +283,6 @@ import Testing
         #expect(model.showingExplanation == false)
         #expect(model.explanationText.isEmpty)
         #expect(model.explanationLoading == false)
-        // The dropdown itself stays open on the same word.
         #expect(model.dropdownVisible == true)
     }
 
@@ -327,7 +323,6 @@ import Testing
         model.text = "wersja C"
         model.undo()
 
-        // Single-level undo restores the last reword's starting point (B), not A.
         #expect(model.text == "wersja B")
     }
 }

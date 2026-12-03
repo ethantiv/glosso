@@ -21,10 +21,7 @@ actor EngineManager: EngineProviding {
     private let session: URLSession
     private let downloader: OllamaEngineDownloader
     private let box: EngineProcessBox
-    /// The resolved engine, kept with its base so liveness can be re-probed: the user can quit Ollama.app,
-    /// and a spawned `serve` can die — a cached URL served blindly would fail every call until relaunch.
     private var resolved: (base: String, url: URL)?
-    /// One in-flight start for both entry points: a second concurrent `serve` would kill the first through `box`.
     private var startTask: Task<URL, Error>?
 
     private static let reuseBase = "http://localhost:11434"
@@ -45,17 +42,12 @@ actor EngineManager: EngineProviding {
         return try await start(download: nil)
     }
 
-    /// The engine we already know about, without provisioning one: a poll must never spawn `ollama serve`.
     func resolvedBaseURL() -> URL { resolved?.url ?? Self.generate(Self.reuseBase) }
 
     func ensureEngine(progress: @escaping @Sendable (Double) -> Void) async throws {
-        // Idempotent for real: a live engine — reused *or already spawned* — must not be respawned,
-        // and a second concurrent caller joins the first instead of racing it past the reachability check.
         if let resolved, await reachable(resolved.base) { return }
-        // A translation's start may be in flight without a download; only if it found no engine do we download.
         if let joined = startTask {
             if (try? await joined.value) != nil { return }
-            // Its creator's defer may not have run yet; `start` must not rejoin the failed task.
             if startTask == joined { startTask = nil }
         }
         _ = try await start(download: progress)
@@ -76,7 +68,6 @@ actor EngineManager: EngineProviding {
         return .needsDownload
     }
 
-    /// `progress` non-nil allows the engine download; a translation call never downloads.
     private func resolve(download progress: (@Sendable (Double) -> Void)?) async throws -> URL {
         if await reachable(Self.reuseBase) {
             resolved = (Self.reuseBase, Self.generate(Self.reuseBase))

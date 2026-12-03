@@ -10,7 +10,6 @@ enum SecondLanguage: String, CaseIterable, Sendable {
     case french = "fr"
     case polish = "pl"
 
-    /// Display name for the Settings picker, in the app's UI language.
     var displayName: String {
         switch self {
         case .english: loc("angielski", "English")
@@ -23,7 +22,6 @@ enum SecondLanguage: String, CaseIterable, Sendable {
         }
     }
 
-    /// English name the prompt instructs the model to translate into.
     var englishName: String {
         switch self {
         case .english: "English"
@@ -36,7 +34,6 @@ enum SecondLanguage: String, CaseIterable, Sendable {
         }
     }
 
-    /// Two-letter code shown in the popup's direction arrow.
     var code: String {
         switch self {
         case .english: "EN"
@@ -55,7 +52,6 @@ enum Formality: String, CaseIterable, Sendable {
     case formal = "formal"
     case informal = "informal"
 
-    /// Display name for the popup's tone pill, in the app's UI language.
     var displayName: String {
         switch self {
         case .automatic: loc("Automatyczny", "Automatic")
@@ -70,7 +66,6 @@ enum Action: String, CaseIterable, Sendable {
     case translate
     case fixGrammar
 
-    /// Label for the verb strip pill, in the app's UI language.
     var displayName: String {
         switch self {
         case .translate: loc("Tłumacz", "Translate")
@@ -87,8 +82,8 @@ enum Action: String, CaseIterable, Sendable {
 }
 
 enum TranslationDirection: Sendable, Equatable {
-    case fromPrimary(PrimaryLanguage, SecondLanguage)   // primary → second language
-    case toPrimary(PrimaryLanguage, SecondLanguage)     // second language → primary
+    case fromPrimary(PrimaryLanguage, SecondLanguage)
+    case toPrimary(PrimaryLanguage, SecondLanguage)
     case unknown
 
     var label: String {
@@ -126,8 +121,6 @@ enum TranslationError: Error, Sendable, Equatable {
     case invalidAPIKey
     case rateLimited(TimeInterval?)
     case quotaExhausted
-    /// The model refused this particular text on content-policy grounds. Unlike the
-    /// other cloud errors, retrying or waiting cannot change the answer.
     case contentBlocked(String)
 
     var userMessage: String {
@@ -150,7 +143,6 @@ enum TranslationError: Error, Sendable, Equatable {
         case .cancelled:
             loc("Tłumaczenie przerwane.",
                 "Translation cancelled.")
-        // Neutral wording: both cloud engines throw these three, so neither may name Google.
         case .cloudUnreachable:
             loc("Nie mogę połączyć się z usługą w chmurze. Sprawdź połączenie z internetem.",
                 "Can't connect to the cloud service. Check your internet connection.")
@@ -197,7 +189,6 @@ struct LLMConfig: Sendable {
     )
 }
 
-/// Which engine serves the prompts: the local Ollama, Gemma on the Gemini API, or Gemma on Ollama Cloud.
 enum LLMProvider: String, CaseIterable, Sendable {
     case local
     case cloud
@@ -212,7 +203,6 @@ enum LLMProvider: String, CaseIterable, Sendable {
     }
 }
 
-/// Transport seam under the prompt layer — what an engine must provide for PromptRunning.swift's shared methods.
 protocol GenerationBackend: Sendable {
     func generate(prompt: String, model: String, timeout: TimeInterval?, numPredict: Int?) async throws -> String
     func streamGeneration(prompt: String, model: String) -> AsyncThrowingStream<TranslationEvent, Error>
@@ -224,15 +214,12 @@ protocol LLMClient: Sendable {
     func prewarm(model: String) async throws
     func alternatives(for word: String, in translation: String, source: String, primary: PrimaryLanguage, second: SecondLanguage, model: String) async throws -> [String]
     func reword(original: String, to chosen: String, in translation: String, source: String, primary: PrimaryLanguage, second: SecondLanguage, formality: Formality, model: String) -> AsyncThrowingStream<TranslationEvent, Error>
-    /// Up to 6 same-language synonyms of `word` as it is used in `text` (a corrected text, not a translation); never `word` itself.
     func synonyms(for word: String, in text: String, model: String) async throws -> [String]
-    /// `text` with `original` replaced by `chosen`, only the surrounding words adjusted for agreement.
     func swapSynonym(original: String, to chosen: String, in text: String, model: String) -> AsyncThrowingStream<TranslationEvent, Error>
     func explain(word: String, in translation: String, source: String, primary: PrimaryLanguage, second: SecondLanguage, model: String) async throws -> String
     func explainFix(error: String, correction: String, original: String, corrected: String, primary: PrimaryLanguage, second: SecondLanguage, englishRules: Bool, style: Bool, model: String) async throws -> String
     func explainRegister(previous: String, current: String, from: Formality, to: Formality, source: String, primary: PrimaryLanguage, second: SecondLanguage, model: String) async throws -> String
     func translateBlock(html: String, into primary: PrimaryLanguage, model: String) async throws -> String
-    /// Several blocks in one request, keyed back by the ids sent — the reader's answer to a per-minute request cap.
     func translateBlocks(_ blocks: [(id: Int, html: String)], into primary: PrimaryLanguage, model: String) async throws -> [Int: String]
     func readerSummary(of text: String, into primary: PrimaryLanguage, model: String) async throws -> String
     func askArticle(question: String, history: [(question: String, answer: String)], article: String, into primary: PrimaryLanguage, model: String) async throws -> String
@@ -255,9 +242,9 @@ protocol EngineProviding: Sendable {
 }
 
 enum EngineStatus: Sendable, Equatable {
-    case ready          // the user's Ollama is up, or we already spawned one
-    case installable    // a local binary exists (installed Ollama.app or a prior download)
-    case needsDownload  // nothing local — only `ensureEngine` (a 177 MB pull) helps
+    case ready
+    case installable
+    case needsDownload
 }
 
 struct PullProgress: Sendable, Equatable {
@@ -286,8 +273,7 @@ struct KeyChord: Codable, Equatable, Sendable {
     var key: String
     var modifiers: UInt
 
-    /// Command + Control, the modifier pair both default action chords use.
-    static let cmdCtrl: UInt = 0x100000 | 0x40000 // .command | .control rawValues
+    static let cmdCtrl: UInt = 0x100000 | 0x40000
     static let fixGrammarDefault = KeyChord(key: "g", modifiers: cmdCtrl)
     static let translateInPlaceDefault = KeyChord(key: "t", modifiers: cmdCtrl)
 
@@ -361,7 +347,6 @@ protocol SelectionReplacing {
 
 enum SpeechPlaybackState: Sendable, Equatable {
     case idle
-    /// Engine check, on-demand model pull and the wait for the first buffer; the value is the pull's progress (0…1), nil when nothing downloads.
     case preparing(Double?)
     case playing
     case paused
@@ -383,20 +368,15 @@ enum SpeechError: Error, Sendable, Equatable {
     }
 }
 
-/// The local speech model's text-to-speech side; audio arrives as raw 16-bit LE mono PCM at `SpeechAudio.sampleRate`.
 protocol SpeechSynthesizing: Sendable {
-    /// Engine version check, on-demand model pull (progress 0…1, nil when nothing downloads), preload with keep_alive.
     func prepare(progress: @escaping @Sendable (Double?) -> Void) async throws
     func synthesize(_ text: String, voice: String) -> AsyncThrowingStream<Data, Error>
 }
 
-/// Gapless playback of streamed PCM.
 @MainActor
 protocol SpeechPlaying: AnyObject {
     func enqueue(_ pcm: Data)
-    /// Scheduled but not yet played.
     var queuedDuration: TimeInterval { get }
-    /// Returns once everything queued has played, or after `stop()`.
     func drain() async
     func pause()
     func resume()

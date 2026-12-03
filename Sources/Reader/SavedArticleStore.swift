@@ -1,13 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// Durable article history: every completed translation lands here for the configured retention (7 days by
-/// default, the panel offers 7/30/90); a pinned entry stays until unpinned.
-/// Unlike `ReaderCache`, the key carries no app version or language and the files live in Application Support —
-/// a saved article must survive updates and never be purged by the OS.
 struct SavedArticleStore: Sendable {
     let directory: URL
-    /// Retention of unpinned entries; the reader passes the user's 7/30/90-day choice in.
     let ttl: TimeInterval
 
     init(directory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -17,7 +12,6 @@ struct SavedArticleStore: Sendable {
         self.ttl = ttl
     }
 
-    /// nil on miss or decode failure; an expired unpinned entry is deleted and reported as a miss.
     func load(_ url: URL) -> ReaderCache.Entry? {
         let file = fileURL(for: url)
         guard let entry = decode(file) else { return nil }
@@ -28,15 +22,12 @@ struct SavedArticleStore: Sendable {
         return entry
     }
 
-    /// The one retention rule — `load` and `ReaderRepository`'s list and sweep must agree on it.
     func isLive(pinned: Bool?, savedAt: Date) -> Bool {
         pinned == true || Date.now.timeIntervalSince(savedAt) <= ttl
     }
 
     private func isLive(_ entry: ReaderCache.Entry) -> Bool { isLive(pinned: entry.pinned, savedAt: entry.savedAt) }
 
-    /// Stamps a fresh `savedAt` — the retention window starts at translation time. A nil `pinned` keeps whatever
-    /// the stored entry has, so a re-translation can't silently unpin an article. Returns what was written.
     @discardableResult
     func save(_ entry: ReaderCache.Entry) throws -> ReaderCache.Entry {
         var entry = entry
@@ -46,8 +37,6 @@ struct SavedArticleStore: Sendable {
         return entry
     }
 
-    /// Flips the flag without touching `savedAt` — pinning is not a re-translation. Un-pinning an entry that
-    /// already outlived the TTL does restart it, or the click would silently destroy the article.
     func setPinned(_ on: Bool, for url: URL) throws {
         guard var entry = decode(fileURL(for: url)) else { return }
         entry.pinned = on
@@ -71,7 +60,6 @@ struct SavedArticleStore: Sendable {
     private func write(_ entry: ReaderCache.Entry) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(entry)
-        // Atomic, because a truncated file silently loses a pinned entry with no recovery path.
         try data.write(to: fileURL(for: entry.url), options: .atomic)
     }
 
