@@ -27,7 +27,6 @@ import Testing
         #expect(segments.map(\.id) == Array(0..<segments.count))
     }
 
-    // Polish diacritics are letters, so they stay inside their word as a single token.
     @Test func keepsPolishDiacriticsWithinWords() {
         let segments = Tokenizer.segments("Zażółć gęślą jaźń")
         #expect(segments.filter(\.isWord).map(\.text) == ["Zażółć", "gęślą", "jaźń"])
@@ -38,7 +37,6 @@ import Testing
         #expect(Tokenizer.segments("it\u{2019}s").filter(\.isWord).map(\.text) == ["it\u{2019}s"])
     }
 
-    // A hyphen is a separator, so a hyphenated compound is two clickable words.
     @Test func splitsHyphenatedCompounds() {
         #expect(Tokenizer.segments("well-being").filter(\.isWord).map(\.text) == ["well", "being"])
     }
@@ -78,7 +76,6 @@ import Testing
             return nil
         }
         #expect(trailingForŚwiecie == [","])
-        // No gap may carry the comma — that is exactly the orphan we are preventing.
         #expect(!result.contains { if case .gap(_, let text, _) = $0 { return text.contains(",") } else { return false } })
     }
 

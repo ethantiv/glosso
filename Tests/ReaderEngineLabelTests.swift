@@ -2,8 +2,6 @@ import Testing
 @testable import Glosso
 
 @Suite struct ReaderEngineLabelTests {
-    // The footer answers "who is translating this?", so the label must carry the model id the request was built
-    // with — the friendly catalog names are speed tiers ("Zrównoważony"), which don't identify a model.
     @Test func labelCarriesProviderAndModelID() {
         #expect(ReaderController.engineLabel(provider: .local, model: "gemma4:26b-mlx")
                     .contains("gemma4:26b-mlx"))
@@ -26,7 +24,6 @@ import Testing
         }
     }
 
-    // Local and the two clouds must be told apart at a glance: that is the whole point of the line.
     @Test func labelDistinguishesTheThreeProviders() {
         let labels = LLMProvider.allCases.map { ReaderController.engineLabel(provider: $0, model: "m") }
         #expect(Set(labels).count == LLMProvider.allCases.count)

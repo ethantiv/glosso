@@ -10,7 +10,6 @@ import Testing
     }
 
     @Test func chunksRespectTheLimit() {
-        // Capitalized: the sentence tokenizer doesn't split ". s", so lowercase starts would read as one sentence.
         let sentence = "To jest zdanie " + String(repeating: "słowo ", count: 30).trimmingCharacters(in: .whitespaces) + "."
         let chunks = SpeechAudio.chunks(Array(repeating: sentence, count: 5).joined(separator: " "))
         #expect(chunks.count > 1)
@@ -77,7 +76,7 @@ import Testing
     }
 
     @Test func floatSamplesScaleToUnitRange() {
-        let pcm = Data([0x00, 0x80, 0xff, 0x7f, 0x00, 0x00])  // Int16.min, Int16.max, 0
+        let pcm = Data([0x00, 0x80, 0xff, 0x7f, 0x00, 0x00])
         let samples = SpeechAudio.floatSamples(pcm)
         #expect(samples.count == 3)
         #expect(samples[0] == -1)

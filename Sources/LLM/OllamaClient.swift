@@ -4,9 +4,7 @@ final class OllamaClient: LLMClient, GenerationBackend {
     private let session: URLSession
     private let config: LLMConfig
     private let endpointProvider: @Sendable () async throws -> URL
-    /// Non-nil marks a cloud instance: it signs every request and reports failures as the cloud errors `RoutingLLMClient.fallsBack` accepts, so a dead key hands over to the local engine instead of surfacing a raw 401.
     private let keyProvider: (@Sendable () -> String?)?
-    /// Overrides `config.keepAlive` per request, so the Settings value applies without rebuilding the client.
     private let keepAliveProvider: (@Sendable () async -> String)?
 
     init(session: URLSession = .shared, config: LLMConfig = .default, endpointProvider: @escaping @Sendable () async throws -> URL = { LLMConfig.default.endpoint }, keyProvider: (@Sendable () -> String?)? = nil, keepAliveProvider: (@Sendable () async -> String)? = nil) {
@@ -17,7 +15,6 @@ final class OllamaClient: LLMClient, GenerationBackend {
         self.keepAliveProvider = keepAliveProvider
     }
 
-    /// The base config with the live `keep_alive` applied.
     private func liveConfig() async -> LLMConfig {
         await Self.liveConfig(config, keepAliveProvider)
     }
@@ -33,7 +30,6 @@ final class OllamaClient: LLMClient, GenerationBackend {
 
     private func resolveKey() throws -> String? { try Self.resolveKey(keyProvider) }
 
-    /// nil for the local engine; a cloud instance with no key fails before any network work.
     private static func resolveKey(_ provider: (@Sendable () -> String?)?) throws -> String? {
         guard let provider else { return nil }
         let key = provider()?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -45,12 +41,10 @@ final class OllamaClient: LLMClient, GenerationBackend {
         isCloud ? .cloudUnreachable : .ollamaUnreachable
     }
 
-    /// A 200 carrying `{"error":…}` is Ollama's shape for a *generation-time* failure: headers are flushed as soon as the request is accepted, so capacity and model-load trouble arrives in the body. The request itself was fine, so on the cloud this has to land on a case `fallsBack` accepts — none of which carry a message, which is why the text is dropped there.
     private static func bodyError(_ message: String, isCloud: Bool) -> TranslationError {
         isCloud ? .cloudUnreachable : .ollamaError(message)
     }
 
-    /// `message` is the server's own `{"error":…}` body — the only thing that names a retired or misspelled model, which is the failure the hardcoded cloud default is most likely to hit. A 4xx says the request is wrong, so it deliberately does **not** fall back: handing over would hide a dead model id forever.
     private static func statusError(_ code: Int, isCloud: Bool, message: String?) -> TranslationError {
         guard isCloud else { return message.map(TranslationError.ollamaError) ?? .httpStatus(code) }
         switch code {
@@ -72,14 +66,12 @@ final class OllamaClient: LLMClient, GenerationBackend {
         } catch let error as URLError where error.code == .cancelled {
             throw TranslationError.cancelled
         } catch is CancellationError {
-            // Not the catch-all: on a cloud instance `.cloudUnreachable` falls back, and a cancelled call must not.
             throw TranslationError.cancelled
         } catch {
             throw Self.unreachable(isCloud: isCloud)
         }
         guard let http = response as? HTTPURLResponse else { throw Self.unreachable(isCloud: isCloud) }
         let chunk = try? JSONDecoder().decode(GenerateChunk.self, from: data)
-        // The status decides first: the cloud's 401 body decodes as an error message too, and `.ollamaError` never falls back.
         guard http.statusCode == 200 else { throw Self.statusError(http.statusCode, isCloud: isCloud, message: chunk?.error) }
         if let message = chunk?.error { throw Self.bodyError(message, isCloud: isCloud) }
         guard let body = chunk?.response else { throw TranslationError.malformedStream }
@@ -164,7 +156,6 @@ final class OllamaClient: LLMClient, GenerationBackend {
     }
 
     func prewarm(model: String) async throws {
-        // Nothing is resident in the cloud to warm, and this runs on every launch — it would just spend GPU time.
         guard !isCloud else { return }
         do {
             let endpoint = try await endpointProvider()
@@ -172,7 +163,6 @@ final class OllamaClient: LLMClient, GenerationBackend {
             let request = try Self.makeRequest(config: config, model: model, prompt: "", stream: false, endpoint: endpoint, key: nil)
             _ = try await session.data(for: request)
         } catch {
-            // best-effort: prewarm failures must not surface
         }
     }
 
@@ -183,7 +173,6 @@ final class OllamaClient: LLMClient, GenerationBackend {
         request.httpMethod = "POST"
         if let timeout { request.timeoutInterval = timeout }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        // Header, not a query item — the key stays out of proxy and server access logs.
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.httpBody = try JSONEncoder().encode(GenerateRequest(config: config, prompt: prompt, stream: stream, numPredict: numPredict))
         return request

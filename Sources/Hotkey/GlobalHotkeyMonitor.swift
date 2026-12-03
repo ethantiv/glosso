@@ -49,7 +49,6 @@ final class GlobalHotkeyMonitor: HotkeyMonitor {
         let chordModifiers: NSEvent.ModifierFlags = [.command, .shift, .control, .option]
         let mods = event.modifierFlags.intersection(chordModifiers)
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
-        // ponytail: char match like Cmd+C; if Control mangles it, switch to keyCode
         switch resolveChord(key: key, modifiers: mods.rawValue, isRepeat: event.isARepeat) {
         case .fix: onFixGrammar?(); return
         case .translate: onTranslateInPlace?(); return

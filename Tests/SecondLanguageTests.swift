@@ -33,7 +33,6 @@ import Testing
         }
     }
 
-    // The popup arrow reads the pair off both sides' codes.
     @Test(arguments: [
         (TranslationDirection.fromPrimary(.polish, .german), "PL → DE"),
         (.toPrimary(.polish, .german), "DE → PL"),

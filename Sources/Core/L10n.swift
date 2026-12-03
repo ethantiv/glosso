@@ -5,7 +5,6 @@ enum PrimaryLanguage: String, CaseIterable, Sendable {
     case polish = "pl"
     case english = "en"
 
-    /// Endonym for pickers and menus — a language names itself.
     var displayName: String {
         switch self {
         case .polish: "Polski"
@@ -13,7 +12,6 @@ enum PrimaryLanguage: String, CaseIterable, Sendable {
         }
     }
 
-    /// English name the prompts instruct the model with.
     var englishName: String {
         switch self {
         case .polish: "Polish"
@@ -21,7 +19,6 @@ enum PrimaryLanguage: String, CaseIterable, Sendable {
         }
     }
 
-    /// Two-letter code shown in the popup's direction arrow.
     var code: String {
         switch self {
         case .polish: "PL"
@@ -52,7 +49,6 @@ enum L10n {
     static var current: PrimaryLanguage { override ?? box.withLock { $0 } }
 }
 
-/// Resolves a user-facing string in the app's current primary language.
 func loc(_ pl: String, _ en: String) -> String {
     L10n.current == .polish ? pl : en
 }

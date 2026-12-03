@@ -5,18 +5,13 @@ struct ReaderCache: Sendable {
     struct Entry: Codable, Sendable {
         var url: URL
         var savedAt: Date
-        /// Original title — feeds glossoSetArticle so the original-view toggle works.
         var title: String
-        /// Feeds glossoSetTitle and the window title.
         var translatedTitle: String
         var byline: String
         var content: String
         var summary: String
         var translations: [Int: String]
-        /// The footer label of the engine that actually translated this, so a replay two days later doesn't credit
-        /// whatever provider is selected by then. nil on entries written before the label existed.
         var engine: String? = nil
-        /// `SavedArticleStore` only: a pinned entry never expires. Optional so pre-existing files still decode.
         var pinned: Bool? = nil
     }
 
@@ -32,7 +27,6 @@ struct ReaderCache: Sendable {
         self.version = version
     }
 
-    /// nil on miss or decode failure; an expired entry is deleted and reported as a miss.
     func load(_ url: URL, primary: PrimaryLanguage) -> Entry? {
         let file = fileURL(for: url, primary: primary)
         guard let data = try? Data(contentsOf: file),

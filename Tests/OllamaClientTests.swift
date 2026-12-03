@@ -277,7 +277,6 @@ import Testing
     }
 }
 
-/// The same client pointed at Ollama's cloud host. What matters here is that its failures land on the cases `RoutingLLMClient.fallsBack` accepts — otherwise a dead key would strand the user instead of handing over to the local engine.
 @Suite struct OllamaCloudClientTests {
     private let http = HTTPFixture()
     private func makeClient(key: String? = "sk-test") -> OllamaClient {
@@ -335,7 +334,6 @@ import Testing
     }
 
     @Test(arguments: [401, 403]) func aRejectedKeyIsReportedAsInvalidNotAsAnOllamaError(status: Int) async {
-        // The cloud answers 401 with {"error":"Unauthorized"}, which would decode into `.ollamaError` — and that never falls back.
         http.handler = { request in
             (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!,
              #"{"error":"Unauthorized"}"#.data(using: .utf8)!)
@@ -361,7 +359,6 @@ import Testing
     }
 
     @Test func anUnknownModelKeepsTheServersOwnMessage() async {
-        // The default cloud model id is hardcoded and Ollama retires cloud models on a schedule — "HTTP 404" would hide the one sentence that says why.
         http.handler = { request in
             (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!,
              #"{"error":"model 'gemma4:31b' not found"}"#.data(using: .utf8)!)
@@ -374,7 +371,6 @@ import Testing
     }
 
     @Test func anAcceptedRequestThatFailsMidGenerationHandsOver() async {
-        // 200 then {"error":…} is Ollama's shape for a capacity or model-load failure — the request was fine, so the local engine must get its turn. `.ollamaError` would strand it.
         http.handler = { request in
             (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
              #"{"error":"model requires more system memory than is available"}"#.data(using: .utf8)!)
@@ -425,7 +421,6 @@ import Testing
     }
 
     @Test func prewarmSendsNothing() async throws {
-        // Nothing is resident to warm, and this runs on every launch — it would only spend GPU time.
         http.handler = { _ in
             Issue.record("prewarm must not spend a request on the cloud")
             throw URLError(.unknown)

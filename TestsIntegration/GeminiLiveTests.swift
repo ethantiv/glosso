@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Glosso
 
-/// Hits the real Gemini API; silently skips with no key configured, so the suite stays green without the cloud.
 @Suite struct GeminiLiveTests {
     private var apiKey: String? {
         let env = ProcessInfo.processInfo.environment["GEMINI_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,7 +34,6 @@ import Testing
         #expect(result.contains("<p>"))
     }
 
-    /// The batch format only works if the model honours it; nothing else proves that.
     @Test func translatesABatchOfBlocksAgainstLiveGemini() async throws {
         let apiKey = try #require(apiKey, "Set GEMINI_API_KEY to run this live suite")
 
@@ -57,14 +55,12 @@ import Testing
         #expect(result[14]?.contains("https://x.com") == true)
     }
 
-    /// The catalog hardcodes model ids; this is what catches Google renaming them.
     @Test func catalogModelsAreServedByTheAPI() async throws {
         let apiKey = try #require(apiKey, "Set GEMINI_API_KEY to run this live suite")
 
         var request = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000")!)
         request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         let (data, response) = try await URLSession.shared.data(for: request)
-        // With a key in hand, anything but 200 is a real failure — returning early would hide a broken listing.
         try #require((response as? HTTPURLResponse)?.statusCode == 200)
 
         struct Listing: Decodable {
@@ -79,7 +75,6 @@ import Testing
         for entry in CloudModelCatalog.models {
             let reported = try #require(served[entry.id], "\(entry.id) is not served by the API any more")
             let limit = try #require(reported, "\(entry.id) reports no outputTokenLimit")
-            // maxOutputTokens is clamped to this constant; above the model's own ceiling the API rejects every capped call.
             #expect(GeminiClient.outputTokenLimit <= limit,
                     "\(entry.id) allows \(limit) output tokens, we clamp to \(GeminiClient.outputTokenLimit)")
         }

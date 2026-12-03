@@ -33,7 +33,6 @@ import Testing
         let store = SettingsStore(defaults: defaults)
         #expect(store.speechEnabled)
         store.speechVoice = .male
-        // A `@MainActor` closure is Sendable, so it can't capture a mutable local.
         let reported = Locked<[Bool]>([])
         store.onSpeechEnabledChange = { value in reported.update { $0.append(value) } }
 
@@ -140,7 +139,6 @@ import Testing
         #expect(store.secondLanguage == .polish)
     }
 
-    // nil = Automatic, persisted as the "auto" sentinel.
     @Test func automaticSecondRoundTrips() {
         let defaults = transientDefaults()
         SettingsStore(defaults: defaults).secondLanguage = nil
@@ -184,7 +182,6 @@ import Testing
     // MARK: Cloud provider
 
     @Test func freshInstallStaysOnTheLocalEngine() {
-        // The cloud sends the selection off the machine, so it must be opt-in.
         let store = SettingsStore(defaults: transientDefaults(), readAPIKey: { nil }, writeAPIKey: { _ in true })
         #expect(store.provider == .local)
         #expect(store.cloudModel == CloudModelCatalog.default.id)
@@ -192,14 +189,12 @@ import Testing
     }
 
     @Test func aFreshInstallDoesNotPersistTheCloudModel() {
-        // Nothing written means a changed catalog default reaches everyone who never picked a model themselves.
         let defaults = transientDefaults()
         _ = SettingsStore(defaults: defaults, readAPIKey: { nil }, writeAPIKey: { _ in true })
         #expect(defaults.object(forKey: "llm.cloudModel") == nil)
     }
 
     @Test func activeModelFollowsTheSelectedProvider() {
-        // The engines name models differently; every LLM call reads activeModel, so the wrong side means "model not found".
         let store = SettingsStore(defaults: transientDefaults(), readAPIKey: { nil }, writeAPIKey: { _ in true })
         store.modelName = "gemma4:26b-mlx"
         store.cloudModel = "gemma-4-31b-it"
@@ -235,13 +230,10 @@ import Testing
         store.apiKey = "AIza-secret"
 
         #expect(written.value == "AIza-secret")
-        // A secret in the defaults plist would sit in plain text and ride into backups.
         #expect(defaults.dictionaryRepresentation().values.allSatisfy { ($0 as? String) != "AIza-secret" })
     }
 
     @Test func theKeychainIsUntouchedUntilTheFieldShowingTheKeyAppears() {
-        // On a self-signed build the signature changes every release, so each Keychain read is a password prompt.
-        // Nothing but the two SecureFields needs these — the clients read the Keychain themselves, per request.
         let google = Counter(), ollama = Counter()
         let writes = KeyBox()
         let store = SettingsStore(
@@ -255,11 +247,9 @@ import Testing
         #expect(ollama.value == 0)
         #expect(store.apiKey.isEmpty)
 
-        // One field on screen must cost one prompt, not two: the other provider's section isn't rendered.
         store.loadGoogleAPIKey()
         #expect(store.apiKey == "AIza-secret")
         #expect(ollama.value == 0)
-        // Seeding must not look like an edit, or showing the field would write the key straight back.
         #expect(writes.value == nil)
 
         store.loadGoogleAPIKey()
@@ -271,7 +261,6 @@ import Testing
     }
 
     @Test func activeModelFollowsTheOllamaCloudProvider() {
-        // Three engines, three naming schemes: `gemma4:31b` means nothing to Gemini and `gemma-4-31b-it` means nothing to Ollama.
         let store = SettingsStore(defaults: transientDefaults(), readAPIKey: { nil }, writeAPIKey: { _ in true },
                                   readOllamaAPIKey: { nil }, writeOllamaAPIKey: { _ in true })
         store.modelName = "gemma4:26b-mlx"
@@ -284,7 +273,6 @@ import Testing
     }
 
     @Test func aFreshInstallDoesNotPersistTheOllamaCloudModel() {
-        // Same reason as the Gemini catalog: Ollama retires cloud models, and an unwritten key lets a new default reach everyone who never picked one.
         let defaults = transientDefaults()
         _ = SettingsStore(defaults: defaults, readAPIKey: { nil }, writeAPIKey: { _ in true },
                           readOllamaAPIKey: { nil }, writeOllamaAPIKey: { _ in true })
@@ -304,7 +292,6 @@ import Testing
     }
 
     @Test func theTwoCloudKeysDoNotOverwriteEachOther() {
-        // One Keychain service, two accounts — a shared slot would make picking a provider wipe the other's key.
         let google = KeyBox()
         let ollama = KeyBox()
         let store = SettingsStore(defaults: transientDefaults(),
@@ -325,7 +312,6 @@ import Testing
         #expect(store.secondLanguage == .english)
     }
 
-    // Same guard for a corrupt/unknown persisted formality code.
     @Test func unknownPersistedFormalityFallsBackToAutomatic() {
         let defaults = transientDefaults()
         defaults.set("xx", forKey: "translation.formality")

@@ -55,7 +55,6 @@ final class OllamaModelManager: ModelManaging {
         }
     }
 
-    // .../api/generate -> .../api/<path>
     private static func makeRequest(_ path: String, method: String, model: String, endpointProvider: @Sendable () async throws -> URL) async throws -> URLRequest {
         let url = try await endpointProvider().deletingLastPathComponent().appendingPathComponent(path)
         var request = URLRequest(url: url)

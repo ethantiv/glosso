@@ -13,22 +13,16 @@ enum SpeechVoice: String, CaseIterable, Sendable {
     }
 }
 
-/// Pure helpers around the speech model: text chunking, voice names, number spelling and PCM conversion.
 enum SpeechAudio {
     static let speechModel = "lfm3-audio"
-    /// `/v1/audio/speech` with `response_format: pcm` streams 16-bit LE mono at this rate.
     static let sampleRate = 24_000
-    /// The oldest engine every speech endpoint was verified on; `/v1/audio/speech` alone dates from 0.40.8.
     static let minimumEngineVersion = [0, 40, 12]
-    /// Ollama lists the model as `lfm3-audio:<tag>`. It can't translate text, so the translation-model pickers hide it.
     static func isSpeechModel(_ name: String) -> Bool {
         name == speechModel || name.hasPrefix(speechModel + ":")
     }
 
-    /// Short enough that the first chunk starts playing quickly and the next one generates while it plays.
     static let maxChunkLength = 400
 
-    /// The model's voices are `<gender>-<language>`; NaturalLanguage names map onto its language list.
     private static let voiceLanguages: [NLLanguage: String] = [
         .polish: "polish", .english: "american-english", .german: "german", .french: "french",
         .spanish: "spanish", .dutch: "dutch", .italian: "italian", .portuguese: "portuguese",
@@ -37,16 +31,11 @@ enum SpeechAudio {
         .korean: "korean", .simplifiedChinese: "chinese",
     ]
 
-    /// A language the model has no voice for (Russian) falls back to the bare gender, which the server accepts.
     static func voice(language: NLLanguage?, gender: SpeechVoice) -> String {
         guard let language, let name = voiceLanguages[language] else { return gender.rawValue }
         return "\(gender.rawValue)-\(name)"
     }
 
-    /// The model reads digits with an English accent in every other language ("1989" came back as "W następstwie
-    /// tego roku"), so numbers reach it as words. `%` gets its word only in Polish, the language this was measured on.
-    /// shortcut: cardinal nominative only ("w tysiąc dziewięćset osiemdziesiąt dziewięć roku", "1,25 zł" without
-    /// "złotych"), no declension — switch Polish to a native synthesizer if that grates.
     static func spellingOutNumbers(_ text: String, language: NLLanguage?) -> String {
         guard let language, language != .english else { return text }
         let formatter = NumberFormatter()
@@ -59,8 +48,6 @@ enum SpeechAudio {
         }
     }
 
-    /// Whole sentences packed up to `maxChunkLength`; an overlong sentence splits at spaces. URLs are dropped, since
-    /// read aloud they are noise.
     static func chunks(_ text: String) -> [String] {
         let cleaned = text.replacingOccurrences(of: #"https?://\S+"#, with: "", options: .regularExpression)
         var sentences: [String] = []
@@ -76,7 +63,6 @@ enum SpeechAudio {
         var words: [String] = []
         for word in sentence.split(separator: " ") {
             var word = String(word)
-            // A single unbroken token longer than a chunk is cut hard.
             while word.count > maxChunkLength {
                 words.append(String(word.prefix(maxChunkLength)))
                 word = String(word.dropFirst(maxChunkLength))
@@ -100,7 +86,6 @@ enum SpeechAudio {
         return packed
     }
 
-    /// Numeric dot-by-dot comparison; a pre-release suffix (`-rc1`) is ignored.
     static func isSupported(version: String) -> Bool {
         let core = version.split(separator: "-").first ?? ""
         let numbers = core.split(separator: ".").compactMap { Int($0) }
@@ -108,7 +93,6 @@ enum SpeechAudio {
         return !numbers.lexicographicallyPrecedes(minimumEngineVersion)
     }
 
-    /// 16-bit LE samples scaled to −1…1.
     static func floatSamples(_ pcm: Data) -> [Float] {
         pcm.withUnsafeBytes { raw in
             (0..<(raw.count / 2)).map { index in

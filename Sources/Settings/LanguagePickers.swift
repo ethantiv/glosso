@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The primary/second pair, shared by the menu-bar menu and the Settings form — the "Automatic" tag,
-/// the counterpart-filter rule and the labels must not be maintained in two hand-synced copies.
 struct LanguagePickers: View {
     @Bindable var store: SettingsStore
 

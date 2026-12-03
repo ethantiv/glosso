@@ -12,7 +12,6 @@ import Testing
     @Test func detectsTerminalSuccess() {
         let result = PullProgressParser.parse(line: #"{"status":"success"}"#)
         #expect(result?.success == true)
-        // Layers without byte counts default to 0, not nil — the UI just shows no bar.
         #expect(result?.progress == PullProgress(status: "success", completed: 0, total: 0))
     }
 

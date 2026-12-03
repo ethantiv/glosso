@@ -23,10 +23,6 @@ final class AppCoordinator {
     private let notify: @MainActor (String) -> Void
     private let narrator: Narrator?
 
-    // A terminal's "selection" is a mouse highlight the shell won't replace — Cmd+V
-    // appends at the prompt — so a result must never be pasted back there.
-    // ponytail: VS Code's *integrated* terminal shares com.microsoft.VSCode with the
-    // editor — indistinguishable by bundle id; add an AX-role probe if it bites.
     private static let terminalBundleIDs: Set<String> = [
         "com.apple.Terminal", "com.googlecode.iterm2", "net.kovidgoyal.kitty",
         "org.alacritty", "com.github.wez.wezterm", "com.mitchellh.ghostty",
@@ -38,7 +34,6 @@ final class AppCoordinator {
 
     private(set) var prefetchTask: Task<Void, Never>?
 
-    /// True while the shared narrator reads this popup's result, so a toggle or dismiss never stops the reader's session.
     private var popupSpeaking = false
     private var popupChunks: [String] = []
 
@@ -65,14 +60,6 @@ final class AppCoordinator {
     private var lastSourcePID: pid_t?
     private var lastSelection: SelectionSnapshot?
 
-    // Ring of pasteboard changeCounts sampled every 2s (newest last, 3 deep), so
-    // the oldest is 4–6s old once warm. It backs the capture's second chance: when
-    // event delivery lags behind the gesture's own copy (the VS Code case — see
-    // the retry in captureAndTranslate),
-    // every callback-sampled baseline is already post-copy, and only a snapshot
-    // predating the whole gesture can prove the pasteboard changed. Internal (not
-    // private) so tests can seed it without running the timer.
-    // ponytail: 4–6s freshness ceiling; if event lag ever exceeds it, deepen the ring.
     var trailingChangeCounts: [Int] = []
     private var snapshotTask: Task<Void, Never>?
 
@@ -219,7 +206,6 @@ final class AppCoordinator {
         popupChunks = SpeechAudio.chunks(text)
         popupSpeaking = true
         narrator.start(
-            // Detected on the whole result, which is far more reliable than on each chunk.
             language: NLLanguageRecognizer.dominantLanguage(for: text),
             next: { [weak self] in
                 guard let self, !self.popupChunks.isEmpty else { return nil }
@@ -230,7 +216,6 @@ final class AppCoordinator {
                 if state == .idle { self.popupSpeaking = false }
                 self.popup.setSpeech(state)
             },
-            // A notification, not `popup.showError`: that would replace the result the user wanted to hear.
             onError: { [weak self] message in self?.notify(message) })
     }
 
@@ -252,7 +237,6 @@ final class AppCoordinator {
     func captureAndTranslate(baseline: Int, at point: CGPoint, sourcePID: pid_t? = nil) async {
         if Task.isCancelled { return }
         lastCapture = nil
-        // A fresh selection invalidates every cached action result.
         actionCache.removeAll()
         lastSourcePID = sourcePID
         lastSelection = nil
@@ -267,11 +251,8 @@ final class AppCoordinator {
                 await route(text, at: point)
                 return
             } catch CaptureError.emptyOrNonText {
-                // A copying app clears and writes in two steps; a poll landing between them sees a risen
-                // changeCount with no string yet. Keep polling — only a timeout makes "no text" true.
                 sawEmptyCopy = true
             } catch CaptureError.nothingSelected {
-                // clipboard has not updated yet — keep polling.
             } catch {
                 popup.showError(loc("Nie udało się pobrać zaznaczenia. Spróbuj ponownie.",
                                     "Couldn't read the selection. Try again."))
@@ -280,8 +261,6 @@ final class AppCoordinator {
             try? await Task.sleep(for: .milliseconds(pollStepMs))
         }
         if Task.isCancelled { return }
-        // A copy landed and stayed non-text for the whole window — proof the selection isn't text.
-        // Deliberately no AX consultation here (see emptyOrNonTextSelectionDoesNotConsultAX).
         if sawEmptyCopy {
             popup.showError(loc("Zaznaczenie nie zawiera tekstu do tłumaczenia.",
                                 "The selection contains no text to translate."))
@@ -399,7 +378,6 @@ final class AppCoordinator {
 
     private func captureViaSyntheticCopy() async -> String? {
         let pasteboard = self.pasteboard
-        // Every flavor, not just the string: restoring only text would destroy a copied image or file list.
         let original = PasteboardSnapshot.capture(pasteboard)
         let baseline = reader.currentChangeCount
         replacer.synthesizeCopy()
@@ -412,16 +390,6 @@ final class AppCoordinator {
             }
             try? await Task.sleep(for: .milliseconds(pollStepMs))
         }
-        // The Cmd+C may legitimately write nothing: a terminal with copy-on-selection
-        // (VS Code's default) already copied the text the moment the mouse selected it,
-        // and re-copying identical content is a no-op that never bumps changeCount. The
-        // strict baseline can then never rise, even though the selection is right there
-        // on the clipboard. Mirror the double-Cmd+C retry (captureAndTranslate) and give
-        // it a second chance against a snapshot predating the whole gesture: that accepts
-        // the selection's own copy while still refusing a clipboard older than the ring.
-        // ponytail: the ring's ~4-6s window is the whole guard — a copy-on-selection
-        // older than it fails, an unrelated copy inside it is accepted. Nothing on the
-        // pasteboard can tell the two apart; only a real selection read (AX) could.
         if captured == nil, let trailing = trailingChangeCounts.first {
             captured = try? reader.readSelection(baselineChangeCount: trailing)
         }
@@ -475,7 +443,6 @@ final class AppCoordinator {
 
     private typealias Capture = (text: String, point: CGPoint, action: Action, direction: TranslationDirection)
 
-    /// The shared scaffold of every per-word lookup: pause the prefetch around the call, resume it after.
     private func pausingPrefetch<T: Sendable>(
         _ fallback: T, _ op: (Capture) async throws -> T
     ) async -> T {
@@ -486,8 +453,6 @@ final class AppCoordinator {
         return result
     }
 
-    /// `translation` is the current result: a translation, or for `.fixGrammar` the corrected text, whose words get
-    /// same-language synonyms instead.
     func fetchAlternatives(word: String, translation: String) async -> [String] {
         await pausingPrefetch([]) { capture in
             if capture.action == .fixGrammar {
@@ -554,10 +519,7 @@ final class AppCoordinator {
     }
 
     private func stream(_ text: String, at point: CGPoint, action: Action) async {
-        // A cancelled predecessor must not paint: its synchronous prefix (update + a cached append/finish)
-        // would land after the successor's restartTranslation and corrupt the pane.
         if Task.isCancelled { return }
-        // A new result replaces the one being read aloud.
         stopPopupSpeech()
         let detected = DirectionDetector.detect(text, primary: settings.primaryLanguage, second: settings.secondLanguage)
         lastCapture = (text, point, action, detected)
@@ -626,7 +588,6 @@ final class AppCoordinator {
     private func schedulePrefetch() {
         if Task.isCancelled { return }
         prefetchTask?.cancel()
-        // Only prefetch for a resident local model; cloud calls spend the daily budget.
         guard !isManual, settings.provider == .local else { return }
         guard let source = lastCapture?.text else { return }
         let signature = currentCacheSignature()
@@ -642,8 +603,6 @@ final class AppCoordinator {
         }
     }
 
-    /// `signature` pins the settings snapshot this prefetch runs under: a result generated after a mid-flight
-    /// model/language switch must not land in the cache under the old stamp.
     private func prefetchOne(_ action: Action, source: String, signature: String) async {
         var accumulated = ""
         do {
@@ -662,7 +621,6 @@ final class AppCoordinator {
                 }
             }
         } catch {
-            // best-effort prefetch
         }
     }
 }

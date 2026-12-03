@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Build the app (Debug). Regenerates the project first so new files are picked up.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

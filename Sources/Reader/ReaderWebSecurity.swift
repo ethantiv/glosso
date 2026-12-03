@@ -4,7 +4,6 @@ import WebKit
 @MainActor
 enum ReaderWebSecurity {
     static let world = WKContentWorld.world(name: "GlossoReader")
-    /// The one copy of the allowlist: the template's CSP and the sanitizer are both generated from it.
     nonisolated static let videoHosts: Set<String> = [
         "dailymotion.com", "www.dailymotion.com", "youtube.com", "www.youtube.com",
         "youtube-nocookie.com", "www.youtube-nocookie.com", "player.vimeo.com", "www.player.vimeo.com",
@@ -50,7 +49,6 @@ final class ReaderNavigationDelegate: NavigationWatcher {
     var loadingTemplate = false
     var openExternal: (URL) -> Void = { NSWorkspace.shared.open($0) }
 
-    // WKNavigationDelegate conformance is inherited; expose the optional callback to WebKit explicitly.
     @objc(webView:decidePolicyForNavigationAction:decisionHandler:)
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

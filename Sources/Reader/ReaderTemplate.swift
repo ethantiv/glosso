@@ -7,18 +7,8 @@ enum ReaderTemplate {
         let translate: Bool
     }
 
-    /// Kept under GeminiClient.outputTokenLimit so a batch's numPredict can never hit the clamp and truncate — at the
-    /// largest batch any catalog asks for (20) that is min(4640, 8192), structurally unreachable. It is also the second
-    /// throttle on every batch: at the measured corpus mean of 192 bytes per block it fits ~20 blocks, so it stops
-    /// binding right where the largest batch size sits and quietly shrinks batches on above-average articles instead.
     private static let batchByteBudget = 4000
 
-    /// Greedy packing under both a count and a byte cap. An oversized block gets its own batch rather than being split.
-    ///
-    /// The count ramps 1, 2, 4, … up to `maxCount` instead of starting there: the first request carries a single block,
-    /// so something paints while the big batches are still being packed. Measured on Gemma, that moves the first
-    /// paragraph from ~26s to ~7s. The ramp is a geometric prefix, so it costs a fixed handful of extra requests once
-    /// per article rather than a share of it, and at `maxCount` 1 it degenerates to today's per-block behaviour.
     static func batches(_ blocks: [Block], maxCount: Int) -> [[Block]] {
         var packed: [[Block]] = []
         var current: [Block] = []
@@ -39,22 +29,17 @@ enum ReaderTemplate {
         return packed
     }
 
-    /// Chat answers arrive with markdown emphasis whatever the prompt asks for; render the few marks models actually use.
     static func markdown(_ text: String) -> String {
-        // Escaping first is what makes this safe: afterwards the only tags in the string are the ones we add ourselves.
         var html = text
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
         html = html.replacingOccurrences(
             of: #"`([^`\n]+)`"#, with: "<code>$1</code>", options: .regularExpression)
-        // Before the emphasis rules: a list marker would otherwise go looking for a closing asterisk.
         html = html.replacingOccurrences(
             of: #"(?m)^[ \t]*[-*+][ \t]+"#, with: "• ", options: .regularExpression)
         html = html.replacingOccurrences(
             of: #"(?m)^[ \t]*#{1,6}[ \t]+(.+)$"#, with: "<strong>$1</strong>", options: .regularExpression)
-        // Bold before italic, or `**x**` falls apart into two empty emphases. Both marks must hug their
-        // text, as in CommonMark — otherwise "3 * 4 = 12 * 2" would italicise the middle of the sentence.
         html = html.replacingOccurrences(
             of: #"\*\*([^\s*]([^*\n]*[^\s*])?)\*\*"#, with: "<strong>$1</strong>", options: .regularExpression)
         html = html.replacingOccurrences(

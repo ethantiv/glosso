@@ -1,15 +1,4 @@
-// Concise cards for the families of Polish mistakes that actually drive
-// fix-grammar corrections: ~13 confusable-spelling cards distilled by hand from
-// the RJP codification "Zasady pisowni i interpunkcji polskiej" (Warszawa 2024,
-// Część I), plus style cards (pleonasms, calques, word order…) distilled from
-// common usage guidance — style has no RJP codification, so those carry a
-// "(styl: kategoria)" category marker instead of a section number. Injected into
-// the grammar-fix explanation prompt (#73) so the model cites a real rule instead
-// of inventing one. Polish — that is the explanation language. The "(RJP X.Y)"
-// marker on each spelling card is the source section, for audit.
 //
-// ponytail: a static Swift constant, not a bundled resource — the base is small
-// (a few KB) and frozen, so no Bundle.module/IO plumbing is warranted.
 enum PolishSpellingRules {
     static let spellingBlock: String = """
     - ó/u: «ó» piszemy, gdy w innych formach wymienia się na o, e lub a (stół→stoły, mój→moje, wiózł→wieźć), w zakończeniach -ów, -ówna, -ówka (chłopców, główka, stołówka) i na początku ósmy, ów; «ó» nigdy nie stoi na końcu wyrazu. Wiele wyrazów ma jednak «ó» HISTORYCZNE, bez żadnej wymiany — pisze się je z pamięci: córka, dopóki, góra, górzysty, król, później, próżny, róża, różnica, skóra, włókno, wójt, żółć. «u» m.in. na początku i końcu wyrazów, w przyrostkach -un, -unek, -us, -ulec oraz w formach czasowników na -ować, -uć (całuję, snuję). Wyjątki -uwka: skuwka, wsuwka, zasuwka. (RJP 2.2)

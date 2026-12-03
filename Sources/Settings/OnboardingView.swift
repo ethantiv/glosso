@@ -139,8 +139,6 @@ struct OnboardingView: View {
         }
     }
 
-    /// The active pick is always in the list, even before it is downloaded — a selection with no matching tag leaves the
-    /// picker blank and nothing on screen names the model in use.
     private var modelChoices: [String] {
         var ids = Set(installed.filter { !SpeechAudio.isSpeechModel($0) })
         ids.insert(store.modelName)
@@ -149,7 +147,6 @@ struct OnboardingView: View {
 
     @ViewBuilder private var localModelStep: some View {
         Section {
-            // Only worth showing once there is a choice to make; the first-run path downloads one model and it activates itself.
             if modelChoices.count > 1 {
                 Picker(loc("Aktywny model", "Active model"), selection: $store.modelName) {
                     ForEach(modelChoices, id: \.self) { id in
@@ -273,7 +270,6 @@ struct OnboardingView: View {
         installed = (try? await lister.availableModels()) ?? []
     }
 
-    /// Separate from `download`: the speech model must not become the active translation model.
     private func downloadSpeechModel() {
         let id = SpeechAudio.speechModel
         pulling[id] = 0
@@ -301,7 +297,6 @@ struct OnboardingView: View {
                 await refresh()
                 store.modelName = id
             } catch {
-                // Reverting the row silently read as success; the user would move on with no model installed.
                 SystemUserNotifier.post(loc("Nie udało się pobrać modelu \(id). Sprawdź połączenie i spróbuj ponownie.",
                                             "Couldn't download the model \(id). Check your connection and try again."))
             }

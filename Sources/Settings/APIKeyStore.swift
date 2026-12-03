@@ -21,7 +21,6 @@ struct SystemKeychainAccess: KeychainAccess {
     func delete(_ query: [String: Any]) -> OSStatus { SecItemDelete(query as CFDictionary) }
 }
 
-/// The cloud API keys in the Keychain — the app's only secrets; UserDefaults would put them in a plain-text plist.
 enum APIKeyStore {
     private static let service = "com.mirek.glosso"
     static let googleAccount = "google-api-key"
@@ -44,8 +43,6 @@ enum APIKeyStore {
         return String(data: data, encoding: .utf8)
     }
 
-    /// False when the Keychain rejected the write (locked keychain, denied ACL prompt) — the caller must say so,
-    /// or the field keeps showing a key that will be gone after relaunch.
     @discardableResult
     static func save(_ key: String, account: String = googleAccount, using keychain: any KeychainAccess = SystemKeychainAccess()) -> Bool {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)

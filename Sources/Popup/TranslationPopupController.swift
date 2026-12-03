@@ -20,8 +20,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
     var speechEnabled: @MainActor () -> Bool = { true }
 
     private var panel: FloatingPanel?
-    /// The alternatives dropdown lives in its own child window: inside the panel it straddled the card's bottom edge,
-    /// where the panel's own AppKit shadow turned any blur of its own into a hard ring.
     private var dropdownPanel: FloatingPanel?
     private var dropdownIdealSize: CGSize?
     private var dropdownAnchor: CGRect?
@@ -37,7 +35,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
     private var moveObserver: NSObjectProtocol?
     private var sizeApplyScheduled = false
     private var isApplyingFrame = false
-    // Destination of the in-flight resize animation, nil when settled.
     private var frameTarget: CGRect?
     private var frameAnimSeq = 0
     private var resizeStartDelta: CGSize?
@@ -75,8 +72,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         model.sizeDelta = .zero
         resizeStartDelta = nil
         contentIdealSize = nil
-        // A resize animation the previous panel was still running leaves its destination behind, and the first
-        // `applyContentSize` here compares against it — an identical frame would then skip positioning the new panel.
         frameTarget = nil
         isApplyingFrame = false
 
@@ -150,10 +145,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         contentIdealSize = size
         applyContentSize()
         panel.orderFrontRegardless()
-        // Key on open, not only after the first click: the panel's controls and its editable source field are useless
-        // without keyboard, and forcing `appearsActive` made an unfocused panel look focused. `orderFrontRegardless`
-        // stays because a background agent's plain `orderFront` can be refused; `.nonactivatingPanel` is what keeps the
-        // app itself from activating, so the frontmost app stays frontmost and keeps its selection.
         panel.makeKey()
 
         moveObserver = NotificationCenter.default.addObserver(
@@ -188,8 +179,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         model.direction = direction
         model.sourceText = sourceText
         model.capturedSource = sourceText
-        // The undo snapshot belongs to the result of one action; restoring it under another would put a translation
-        // in the correction pane (or vice versa) and drop the wrong action's cache.
         if model.action != action { model.clearUndo() }
         model.action = action
         panel?.title = action == .translate
@@ -260,7 +249,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         host.sizingOptions = []
         child.contentView = host
         host.layoutSubtreeIfNeeded()
-        // A child window rides along when the parent moves and closes with it, so nothing here has to watch didMove.
         parent.addChildWindow(child, ordered: .above)
         dropdownPanel = child
         return child
@@ -314,7 +302,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         }
     }
 
-    /// Fills the open reason view for `model.selectedFixChange`, from the cache when the same correction was asked before.
     private func loadFixReason() {
         guard let id = model.selectedWordID, let change = model.selectedFixChange else { return }
         if let cached = model.fixReasonCache[id] {
@@ -326,8 +313,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         let corrected = model.text
         Task { @MainActor in
             let reason = await self.onFetchFixReason?(change.before, change.after, corrected) ?? ""
-            // Cached even when the user stepped back meanwhile — reopening must not spend a second (metered) call —
-            // but only while the result it explains is still the one on screen.
             if !reason.isEmpty, self.model.text == corrected { self.model.fixReasonCache[id] = reason }
             guard self.model.explanationRequestToken == token,
                   self.model.dropdownVisible, self.model.fixReasonMode else { return }
@@ -336,8 +321,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         }
     }
 
-    /// The anchor arrives in SwiftUI's coordinate space — origin at the hosting view's top-left, y growing downward —
-    /// so screen y is the panel's top edge minus it.
     private func placeDropdown(_ child: FloatingPanel, parent: FloatingPanel) {
         guard let anchor = dropdownAnchor else { return }
         let size = dropdownIdealSize ?? child.frame.size
@@ -346,8 +329,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
             x: parent.frame.minX + anchor.minX,
             y: parent.frame.maxY - anchor.maxY - Self.dropdownGap
         )
-        // The parent's screen, never the child's: a freshly made dropdown still sits at (0,0), so `child.screen` names
-        // whichever display owns that corner and would clamp the popover onto it, away from the panel.
         let screenFrame = parent.screen?.visibleFrame ?? anchorScreenFrame
         let topLeft = PanelPositioning.clampedTopLeft(desired, panelSize: size, screenFrame: screenFrame)
         let target = CGRect(x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height)
@@ -384,9 +365,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         guard size.width > 0, size.height > 0 else { return }
         size = CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
         let margin = PopupView.shadowMargin
-        // anchorScreenFrame first: before `orderFrontRegardless` the panel's frame still sits at (0,0), where
-        // `panel.screen` answers with the primary display and the clamp would drag the popup off the cursor's screen.
-        // The didMove observer keeps anchorScreenFrame current once the user drags the panel elsewhere.
         let screenFrame = (anchorScreenFrame != .zero ? anchorScreenFrame : (panel.screen?.visibleFrame ?? .zero))
             .insetBy(dx: -margin, dy: -margin)
         guard screenFrame.width > 0 else { return }
@@ -396,10 +374,7 @@ final class TranslationPopupController: TranslationPopupPresenting {
         let target = CGRect(
             x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height
         )
-        // Compare against the in-flight destination, not the frame mid-animation, or every runloop turn restarts it.
         guard target != (frameTarget ?? panel.frame) else { return }
-        // Not while the grip is being dragged (the window would lag the mouse), not before the panel is on screen,
-        // and not under reduce motion.
         let animate = panel.isVisible && resizeStartDelta == nil
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         guard animate else {
@@ -407,14 +382,9 @@ final class TranslationPopupController: TranslationPopupPresenting {
             isApplyingFrame = true
             panel.setFrame(target, display: true)
             isApplyingFrame = false
-            // AppKit caches a non-opaque window's shadow and won't recompute it when the frame changes; without this
-            // the shadow keeps the silhouette it had before the dropdown grew the window.
             panel.invalidateShadow()
             return
         }
-        // `isApplyingFrame` has to outlive the animation: the didMove observer fires per animation step and would
-        // otherwise re-anchor the panel from a frame it is still travelling through. Same guard shape as the reader's
-        // chat resize — only the newest animation clears the flag.
         frameAnimSeq += 1
         let seq = frameAnimSeq
         frameTarget = target
@@ -428,7 +398,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
                 guard let self, self.frameAnimSeq == seq else { return }
                 self.frameTarget = nil
                 self.isApplyingFrame = false
-                // Once, at the end — recomputing the shadow mask per animation step costs a full-window pass a frame.
                 panel.invalidateShadow()
             }
         })
@@ -478,12 +447,9 @@ final class TranslationPopupController: TranslationPopupPresenting {
                 self.model.closeDropdown()
             }
         }
-        // A global monitor never sees clicks landing in our own windows (Settings, the reader) — those need
-        // a local sibling, filtered so a click inside the panel or the dropdown keeps the dropdown open.
         ownWindowClickMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]
         ) { [weak self] event in
-            // The event is returned outside assumeIsolated: its result type must be Sendable, and NSEvent isn't.
             MainActor.assumeIsolated {
                 guard let self, self.model.dropdownVisible,
                       event.window !== self.panel, event.window !== self.dropdownPanel else { return }
@@ -551,8 +517,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
                 _ = self.handleFallbackKeyDown(event)
             }
         }
-        // The panel takes key on open and a global monitor never sees the app's own events, so without a local
-        // sibling Esc would be dead exactly when the tap is unavailable (secure keyboard entry).
         installLocalEscMonitor()
     }
 
@@ -563,7 +527,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
         }
     }
 
-    /// Shared by both fallback monitors; true when the key was consumed.
     private func handleFallbackKeyDown(_ event: NSEvent) -> Bool {
         if model.isManual && panel?.isKeyWindow != true && dropdownPanel?.isKeyWindow != true { return false }
         if let keyWindow = NSApp.keyWindow, keyWindow !== panel, keyWindow !== dropdownPanel { return false }
@@ -601,8 +564,6 @@ final class TranslationPopupController: TranslationPopupPresenting {
     }
 
     private func screen(containing point: CGPoint) -> NSScreen {
-        // NSMouseInRect, not contains(_:): the cursor can rest exactly on a frame's max edge, which
-        // `contains` excludes — the mouse-location variant treats the top edge as inside.
         for screen in NSScreen.screens where NSMouseInRect(point, screen.frame, false) {
             return screen
         }

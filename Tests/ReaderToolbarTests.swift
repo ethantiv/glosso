@@ -10,7 +10,6 @@ struct ReaderToolbarTests {
     func modeMapsToSegmentIndex() {
         #expect(ReaderMode(segmentIndex: 0) == .translated)
         #expect(ReaderMode(segmentIndex: 1) == .original)
-        // Out of range can only come from a control that grew a segment; showing the translation is the safe read.
         #expect(ReaderMode(segmentIndex: 7) == .translated)
         #expect(ReaderMode.translated.jsValue == "translated")
         #expect(ReaderMode.original.jsValue == "original")
@@ -53,7 +52,6 @@ struct ReaderToolbarTests {
         let proxy = ReaderToolbarProxy(controller: controller)
         let toolbar = NSToolbar(identifier: "test-speech")
         toolbar.delegate = proxy
-        // In a window, or the toolbar never builds its items.
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 760, height: 400),
                               styleMask: [.titled], backing: .buffered, defer: false)
         window.toolbar = toolbar

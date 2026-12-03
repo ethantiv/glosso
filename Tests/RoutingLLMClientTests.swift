@@ -5,9 +5,7 @@ import Testing
 private struct StubBackend: GenerationBackend {
     var text: String = ""
     var failure: TranslationError?
-    /// Tokens to emit before failing, so a mid-stream failure can be exercised.
     var tokensBeforeFailure: [String] = []
-    /// Silence before anything is produced — how a slow cloud model looks from here.
     var delay: TimeInterval = 0
     var clock: ManualTestClock? = nil
     var seenModels: ModelLog = ModelLog()
@@ -100,7 +98,6 @@ private final class FallbackLog: @unchecked Sendable {
     }
 
     @Test func ollamaCloudProviderUsesItsOwnBackendNotGoogles() async throws {
-        // Two cloud backends share one router; picking the wrong one would silently send the text to the other vendor.
         let google = StubBackend(text: "google")
         let ollama = StubBackend(text: "ollama-cloud")
         let client = makeClient(local: StubBackend(text: "local"), cloud: google,
@@ -112,7 +109,6 @@ private final class FallbackLog: @unchecked Sendable {
     }
 
     @Test func aRejectedOllamaCloudKeyFallsBackToTheLocalModelName() async throws {
-        // Callers pass `gemma4:31b`, which the local engine has never pulled — the router must swap in the local model.
         let local = StubBackend(text: "local")
         let fallbacks = FallbackLog()
         let client = makeClient(local: local, cloud: StubBackend(text: "google"),
@@ -125,7 +121,6 @@ private final class FallbackLog: @unchecked Sendable {
     }
 
     @Test func exhaustedQuotaFallsBackToTheLocalModelName() async throws {
-        // The caller passes the cloud model id; Ollama would fail with "model not found" unless the router swaps it.
         let local = StubBackend(text: "local")
         let fallbacks = FallbackLog()
         let client = makeClient(
@@ -140,8 +135,6 @@ private final class FallbackLog: @unchecked Sendable {
         #expect(fallbacks.all == [.quotaExhausted])
     }
 
-    // The reader repaints its footer as "local" on a fallback, so it must hear only about its own calls: a popup
-    // lookup handing over says nothing about the engine still translating the open article.
     @Test func onlyLongFormCallsReportThemselvesAsSuch() async throws {
         let fallbacks = FallbackLog()
         let client = makeClient(
@@ -158,7 +151,6 @@ private final class FallbackLog: @unchecked Sendable {
     }
 
     @Test func aBadRequestIsNotMaskedByTheFallback() async {
-        // Only cloud-availability failures fall back; a malformed response means the request itself is wrong.
         let local = StubBackend(text: "local")
         let client = makeClient(local: local, cloud: StubBackend(failure: .malformedStream), provider: .cloud)
 
@@ -183,7 +175,6 @@ private final class FallbackLog: @unchecked Sendable {
     }
 
     @Test func streamThatAlreadyEmittedTokensDoesNotRestartLocally() async {
-        // Restarting here would replay the translation into a popup already showing its first half.
         let local = StubBackend(text: "lokalnie")
         let fallbacks = FallbackLog()
         let client = makeClient(
@@ -299,7 +290,6 @@ private final class FallbackLog: @unchecked Sendable {
     @Test func aFinishedCloudStreamDoesNotWaitOutTheDeadline() async throws {
         let clock = ManualTestClock()
         let client = makeClient(local: StubBackend(text: "local"), cloud: StubBackend(text: "cloud"), provider: .cloud, clock: clock)
-        // No clock advance: this would hang if a finished stream waited for the deadline.
         #expect(try await collect(client.streamGeneration(prompt: "Hi", model: "m")) == ["cloud"])
     }
 }

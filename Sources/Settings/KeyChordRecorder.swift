@@ -2,7 +2,6 @@ import AppKit
 import SwiftUI
 
 extension KeyChord {
-    /// Conventional macOS modifier-symbol order (⌃⌥⇧⌘) followed by the key.
     var displayString: String {
         let flags = NSEvent.ModifierFlags(rawValue: modifiers)
         var symbols = ""
@@ -49,7 +48,7 @@ struct KeyChordRecorder: NSViewRepresentable {
 
         override func keyDown(with event: NSEvent) {
             guard isRecording else { super.keyDown(with: event); return }
-            if event.keyCode == 53 { window?.makeFirstResponder(nil); return } // Esc cancels
+            if event.keyCode == 53 { window?.makeFirstResponder(nil); return }
             let chordMods: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
             let flags = event.modifierFlags.intersection(chordMods)
             guard flags.contains(.command), flags.contains(.control) || flags.contains(.option),
@@ -58,8 +57,6 @@ struct KeyChordRecorder: NSViewRepresentable {
                 NSSound.beep(); return
             }
             let candidate = KeyChord(key: key, modifiers: flags.rawValue)
-            // ponytail: only guards against the sibling field; no global/system
-            // collision detection — add a CGSSymbolicHotKey probe if it bites.
             guard candidate != otherChord else { NSSound.beep(); return }
             onChange?(candidate)
             window?.makeFirstResponder(nil)

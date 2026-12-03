@@ -30,19 +30,16 @@ struct FakeLLMClient: LLMClient {
             var runCount = 0
             var runActions: [Action] = []
             var prewarmModel: String?
-            // alternatives(...)
             var altWord: String?
             var altTranslation: String?
             var altSource: String?
             var altSecond: SecondLanguage?
             var altModel: String?
-            // explain(...)
             var explainWord: String?
             var explainTranslation: String?
             var explainSource: String?
             var explainSecond: SecondLanguage?
             var explainModel: String?
-            // explainFix(...)
             var fixError: String?
             var fixCorrection: String?
             var fixOriginal: String?
@@ -51,7 +48,6 @@ struct FakeLLMClient: LLMClient {
             var fixEnglishRules: Bool?
             var fixStyle: Bool?
             var fixModel: String?
-            // explainRegister(...)
             var registerPrevious: String?
             var registerCurrent: String?
             var registerFrom: Formality?
@@ -59,27 +55,21 @@ struct FakeLLMClient: LLMClient {
             var registerSource: String?
             var registerSecond: SecondLanguage?
             var registerModel: String?
-            // translateBlock(...)
             var blockHTMLs: [String] = []
             var blockPrimary: PrimaryLanguage?
             var blockModel: String?
-            // translateBlocks(...) — one entry per batch, so a test can assert how the blocks were packed
             var batches: [[Int]] = []
-            // readerSummary(...)
             var summaryText: String?
             var summaryPrimary: PrimaryLanguage?
             var summaryModel: String?
-            // askArticle(...)
             var askQuestion: String?
             var askHistory: [(question: String, answer: String)]?
             var askArticleText: String?
             var askPrimary: PrimaryLanguage?
             var askModel: String?
-            // articleQuestions(...)
             var questionsArticleText: String?
             var questionsPrimary: PrimaryLanguage?
             var questionsModel: String?
-            // reword(...)
             var rewordOriginal: String?
             var rewordChosen: String?
             var rewordTranslation: String?
@@ -87,7 +77,6 @@ struct FakeLLMClient: LLMClient {
             var rewordSecond: SecondLanguage?
             var rewordFormality: Formality?
             var rewordModel: String?
-            // synonyms(...) / swapSynonym(...)
             var synWord: String?
             var synText: String?
             var synModel: String?
@@ -577,7 +566,6 @@ final class FakeReaderPresenter: ReaderPresenting {
 @MainActor
 final class FakePasteboardReader: PasteboardReading {
     var currentChangeCount: Int = 0
-    /// Throw this many `.nothingSelected` before the copy "lands". nil = never lands.
     var readyAfterAttempts: Int?
     var landedChangeCount: Int = 1
     var text: String = "Cześć"
@@ -696,7 +684,6 @@ final class FakePopup: TranslationPopupPresenting {
 final class FakeSelectionReplacer: SelectionReplacing {
     private(set) var replacedText: String?
     private(set) var copyCount = 0
-    /// Plays the target app's side of the synthetic Cmd+C, e.g. writing to the pasteboard.
     var onCopy: (() -> Void)?
     func replace(with text: String) { replacedText = text }
     func synthesizeCopy() { copyCount += 1; onCopy?() }
@@ -738,7 +725,6 @@ final class Locked<Value>: @unchecked Sendable {
     func update(_ body: (inout Value) -> Void) { lock.withLock { body(&stored) } }
 }
 
-/// The speech model. Each `synthesize` yields one 0.1 s buffer, after `gate` opens.
 final class FakeSpeechSynthesizer: SpeechSynthesizing, @unchecked Sendable {
     private let recorded = Locked<(texts: [String], voices: [String])>(([], []))
     var synthesizeError: (any Error)?

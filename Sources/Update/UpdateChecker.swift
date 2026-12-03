@@ -12,7 +12,6 @@ struct GitHubUpdateChecker: Sendable {
         self.releasesURL = releasesURL
     }
 
-    /// nil means "up to date"; a throw means the check itself failed — the manual path must not report the two alike.
     func check(currentVersion: String) async throws -> (version: String, asset: URL)? {
         let release = try await fetchLatest()
         return Self.isNewer(release.version, than: currentVersion) ? release : nil

@@ -59,7 +59,6 @@ import Testing
     }
 
     @Test func truncatedGenerationIsAnError() async {
-        // Parity with Ollama's done_reason == "length": a half-translated block must not be applied as if complete.
         respond(200, #"{"candidates":[{"content":{"parts":[{"text":"<b>Cześć"}]},"finishReason":"MAX_TOKENS"}]}"#)
         defer { http.handler = nil }
 
@@ -69,9 +68,6 @@ import Testing
     }
 
     @Test func promptLevelRefusalIsNotABlankSuccess() async {
-        // A refused prompt comes back with promptFeedback and no candidates at all,
-        // so finishReason is nil and the text is "" — returning that would paint an
-        // empty translation with no error.
         respond(200, #"{"promptFeedback":{"blockReason":"SAFETY"}}"#)
         defer { http.handler = nil }
 
@@ -81,8 +77,6 @@ import Testing
     }
 
     @Test func emptyResponseWithoutAReasonIsMalformedNotBlocked() async {
-        // Nothing says the model refused, so this is a broken response — the reader
-        // is right to count it toward its abort, unlike a refusal.
         respond(200, #"{"candidates":[]}"#)
         defer { http.handler = nil }
 
@@ -113,7 +107,6 @@ import Testing
     }
 
     @Test func badKeyIsReportedAsInvalidNotAsAGenericHTTPError() async {
-        // Google answers a bad key with 400 INVALID_ARGUMENT, not 403 — the status alone would tell the user nothing.
         respond(400, #"{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}"#)
         defer { http.handler = nil }
 
@@ -149,8 +142,6 @@ import Testing
     }
 
     @Test(arguments: [500, 502, 503, 504]) func overloadedServerLooksLikeAnUnreachableCloud(status: Int) async {
-        // 503 "model is overloaded" is routine on the free tier; only the errors RoutingLLMClient
-        // treats as fallbackable keep the local engine as an escape hatch.
         respond(status, #"{"error":{"code":503,"message":"The model is overloaded.","status":"UNAVAILABLE"}}"#)
         defer { http.handler = nil }
 
@@ -161,7 +152,6 @@ import Testing
     }
 
     @Test func blockedGenerationIsAnErrorNotAnEmptyTranslation() async {
-        // A SAFETY candidate carries no parts; returning its empty text would paint a blank popup.
         respond(200, #"{"candidates":[{"finishReason":"SAFETY"}]}"#)
         defer { http.handler = nil }
 
@@ -171,7 +161,6 @@ import Testing
     }
 
     @Test func aRefusedRequestSpendsNoQuota() async {
-        // The key is checked on this machine, so the daily counter must not move for a call Google never saw.
         let limiter = GeminiRateLimiter(store: DefaultsRef(TestDefaults()))
         http.handler = { _ in
             Issue.record("no request should be sent without an API key")
@@ -185,7 +174,6 @@ import Testing
     }
 
     @Test func aLongRetryDelayFallsBackInsteadOfStalling() async {
-        // Waiting out Google's 40s is worse than the local model answering now.
         respond(429, #"{"error":{"code":429,"message":"quota","status":"RESOURCE_EXHAUSTED","details":[{"retryDelay":"40s"}]}}"#)
         defer { http.handler = nil }
 
@@ -195,7 +183,6 @@ import Testing
     }
 
     @Test func requestPinsTemperatureAndDisablesThinking() async throws {
-        // Both are load-bearing: thinking left on costs 10–26s per lookup, and a non-zero temperature makes output unrepeatable.
         let captured = BodyBox()
         http.handler = { request in
             captured.store(request.httpBodyStream.map { stream in

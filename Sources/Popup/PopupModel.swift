@@ -31,9 +31,7 @@ final class PopupModel {
     var speech: SpeechPlaybackState = .idle
 
     var selectedWordID: Int? = nil
-    /// The clicked word's (or correction's) text — diff ids don't index `segments`, so the text travels with the selection.
     var selectedWord: String = ""
-    /// The clicked correction, nil for a plain word.
     var selectedFixChange: (before: String, after: String)? = nil
     var alternatives: [String] = []
     var altsLoading: Bool = false
@@ -50,9 +48,7 @@ final class PopupModel {
     var explanationRequestToken: Int = 0
 
     var fixReasonMode: Bool = false
-    /// The reason sits behind the synonym list's header row only when the correction added a word to look up.
     var fixReasonHasBack: Bool { selectedFixChange.map { Self.hasWord($0.after) } ?? false }
-    /// Esc closes a reason opened straight from a correction; one opened from the synonym list steps back to it instead.
     var escClosesFixReason: Bool { fixReasonMode && !fixReasonHasBack }
 
     static func hasWord(_ text: String) -> Bool {
@@ -101,15 +97,11 @@ final class PopupModel {
 
     @ObservationIgnored private var sameRunsCache: (original: String, corrected: String, value: [Int: [FlowRun]])?
 
-    /// Pre-composed flow runs for the diff's unchanged spans, cached with the same key as `diffParts`:
-    /// composing them in the view body re-tokenized the whole text on every hover-driven re-eval.
     var diffSameRuns: [Int: [FlowRun]] {
         if let cache = sameRunsCache, cache.original == capturedSource, cache.corrected == text {
             return cache.value
         }
         var runs: [Int: [FlowRun]] = [:]
-        // Negative word ids, unique across the whole diff: the tokenizer restarts at 0 per span, and change ids are
-        // the non-negative part ids — a collision would cross selection, dropdown anchors and the per-id caches.
         var next = 0
         for part in diffParts {
             if case .same(let id, let sameText) = part {
@@ -134,7 +126,6 @@ final class PopupModel {
 
     func toggleDiffHidden() {
         closeDropdown()
-        // The hidden-diff view keys words by token id, which overlaps the diff's change ids.
         altsCache.removeAll()
         diffHidden.toggle()
     }
@@ -158,7 +149,6 @@ final class PopupModel {
         closeExplanation()
     }
 
-    /// A correction with no word to look up opens straight onto its reason.
     func openFixReason(id: Int, before: String, after: String) {
         openDropdown(for: id, fixChange: (before, after))
         altsLoading = false
@@ -192,13 +182,11 @@ final class PopupModel {
     private var undoSnapshot: (text: String, truncated: Bool)?
     var canUndo: Bool { undoSnapshot != nil }
 
-    // Captured by PopupView right before a picked alternative triggers a reword.
     func snapshotForUndo() {
         undoSnapshot = (text, truncated)
         clearToneNote()
     }
 
-    // Restores the pre-reword result; clears the snapshot (single level).
     func undo() {
         guard let snapshot = undoSnapshot else { return }
         closeDropdown()

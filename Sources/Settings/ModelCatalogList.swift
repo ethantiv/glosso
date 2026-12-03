@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// The local-model catalog, shared by Settings and onboarding — both list the same tiers and drive the same `downloadModel` flow.
 struct ModelCatalogList: View {
     let installed: [String]
     let activeID: String
     let pulling: [String: Double]
-    /// Settings manages installed models; onboarding only adds them.
     let allowsDelete: Bool
     let download: (String) -> Void
     let delete: (String) -> Void
@@ -13,8 +11,6 @@ struct ModelCatalogList: View {
     private let recommendedID = EmbeddedModelCatalog.recommended.id
 
     var body: some View {
-        // An HStack, not LabeledContent: LabeledContent hands the row's label to its controls as their accessibility
-        // name, so every Download and Delete button would read out as the model's name instead of the action.
         ForEach(EmbeddedModelCatalog.models, id: \.id) { entry in
             HStack {
                 Label {

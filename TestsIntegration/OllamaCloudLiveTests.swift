@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Glosso
 
-/// Hits the real Ollama Cloud; silently skips with no key configured, so the suite stays green without it.
 @Suite struct OllamaCloudLiveTests {
     private var apiKey: String? {
         let env = ProcessInfo.processInfo.environment["OLLAMA_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -13,7 +12,6 @@ import Testing
         OllamaClient(endpointProvider: { OllamaCloudCatalog.baseURL }, keyProvider: { key })
     }
 
-    /// The whole integration rests on the cloud speaking the local engine's NDJSON. Nothing else proves it.
     @Test func translatesAgainstLiveOllamaCloud() async throws {
         let apiKey = try #require(apiKey, "Set OLLAMA_API_KEY to run this live suite")
 
@@ -25,7 +23,6 @@ import Testing
         #expect(!output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
-    /// `think:false` is undocumented on the cloud host, and gemma4:31b advertises thinking. If it were rejected outright, this call would fail rather than merely run long.
     @Test func theCloudAcceptsTheLockedGenerationOptions() async throws {
         let apiKey = try #require(apiKey, "Set OLLAMA_API_KEY to run this live suite")
 
@@ -34,10 +31,8 @@ import Testing
         #expect(result.contains("<p>"))
     }
 
-    /// The default model id is hardcoded and Ollama retires cloud models on a published schedule.
     @Test func theDefaultModelIsStillServed() async throws {
         let lister = OllamaModelLister(endpointProvider: { OllamaCloudCatalog.baseURL })
-        // This endpoint needs no key, so a failure here is a real one — not a missing-credentials skip.
         let models = try await lister.availableModels()
         #expect(models.contains(OllamaCloudCatalog.defaultModel),
                 "\(OllamaCloudCatalog.defaultModel) is not served by Ollama Cloud any more")

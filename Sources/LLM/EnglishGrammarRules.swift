@@ -1,13 +1,4 @@
-// Concise cards for the ~12 families of English grammar mistakes that Polish
-// speakers actually make (articles, prepositions, word order, tenses…), distilled
-// by hand — commercial guides like Grammarly served only as a category map, the
-// wording and examples are our own. Injected into the grammar-fix explanation
-// prompt instead of PolishSpellingRules when the corrected text is English (#73
-// follow-up). Cards are Polish — that is the explanation language — with English
-// examples. The "(EN: kategoria)" marker names the card's category, for audit.
 //
-// ponytail: a static Swift constant, not a bundled resource — the base is small
-// (a few KB) and frozen, so no Bundle.module/IO plumbing is warranted.
 enum EnglishGrammarRules {
     static let block: String = """
     - przedimki a/an/the: polszczyzna nie ma przedimków, więc to najczęstszy błąd. «a/an» przed policzalnym rzeczownikiem w lp. wspomnianym po raz pierwszy lub dowolnym z klasy (I saw a dog; an — przed samogłoską w wymowie: an hour); «the» gdy obie strony wiedzą, o który konkretnie chodzi (the dog we saw yesterday), przy jedynych w swoim rodzaju (the sun) i w stopniu najwyższym (the best). Bez przedimka: rzeczowniki niepoliczalne i mnogie ogólnie (I like coffee, dogs are loyal), nazwy własne, posiłki, języki (I speak English). Policzalny rzeczownik w lp. NIE może stać sam: *I saw dog jest zawsze błędne. (EN: przedimki)

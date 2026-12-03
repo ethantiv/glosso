@@ -1,12 +1,8 @@
 import Foundation
 import NaturalLanguage
 
-/// Reads text aloud chunk by chunk. One instance serves the whole app, so a new session always ends the previous one
-/// — the popup and the reader never talk over each other.
 @MainActor
 final class Narrator {
-    /// Generation runs ~4× faster than playback; past this much queued audio, wait instead of fetching more text,
-    /// so a paused article doesn't synthesize itself to the end in the background.
     static let lookahead: TimeInterval = 20
 
     private let synthesizer: any SpeechSynthesizing
@@ -26,10 +22,6 @@ final class Narrator {
         self.voice = voice
     }
 
-    /// `next` hands out the text to read, one chunk per call, and nil at the end; it may wait (the reader waits for
-    /// a block still being translated).
-    /// `language` fixes the voice for the whole session; a short chunk ("OK.", a quoted name) misdetected on its own
-    /// would otherwise switch accents mid-text. nil detects per chunk.
     func start(language: NLLanguage? = nil,
                next: @escaping @MainActor () async -> String?,
                onState: @escaping @MainActor (SpeechPlaybackState) -> Void,
@@ -56,7 +48,6 @@ final class Narrator {
         state = .playing
     }
 
-    /// Ends the session; its owner hears `.idle` once more.
     func stop() {
         task?.cancel()
         task = nil
@@ -67,7 +58,6 @@ final class Narrator {
 
     private func run(id: Int, language: NLLanguage?, next: @MainActor () async -> String?, onError: @MainActor (String) -> Void) async {
         do {
-            // Strong capture is fine: the closure lives only as long as this `prepare` call.
             try await synthesizer.prepare { @Sendable progress in
                 Task { @MainActor in
                     guard self.session == id, case .preparing = self.state else { return }

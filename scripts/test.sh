@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Offline by default. Live services require an explicit provider and environment credentials.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SCHEME="Glosso"

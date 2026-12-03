@@ -7,19 +7,16 @@ struct PopupView: View {
     let selectFormality: (Formality) -> Void
     let selectAction: (Action) -> Void
     let fetchAlternatives: (_ word: String, _ translation: String) async -> [String]
-    /// Loads the reason for `model.selectedFixChange`; the dropdown's header row triggers it too, so it lives in the controller.
     let loadFixReason: () -> Void
     let fetchToneNote: (_ previous: String, _ current: String, _ from: Formality, _ to: Formality) async -> String
     let replace: (String) -> Void
     let retranslate: (_ source: String) -> Void
     var sourceChanged: () -> Void = {}
     var toggleSpeech: () -> Void = {}
-    /// Called in `body`, so Observation tracks the settings store behind it.
     var speechEnabled: () -> Bool = { true }
     let undo: () -> Void
     let resizeBy: (_ translation: CGSize, _ ended: Bool) -> Void
     let reportSize: (CGSize) -> Void
-    /// The clicked word's rect in window coordinates, or nil when no dropdown should be showing.
     let reportDropdownAnchor: (CGRect?) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,9 +29,7 @@ struct PopupView: View {
     private static let sourceWidth: CGFloat = 268
     private static let translationWidth: CGFloat = 300
     private static let maxPaneHeight: CGFloat = 400
-    // The scroller sits at the ScrollView's trailing edge, so the content — not the ScrollView — has to step aside.
     private static let scrollerInset: CGFloat = 14
-    // The pane's own padding would park the scroller 15pt inboard; it reaches past it to sit this close to the edge.
     private static let scrollerEdgeGap: CGFloat = 6
     private static let scrollerOverhang: CGFloat = scrollerEdgeGap - PopupTheme.padPane
 
@@ -74,14 +69,9 @@ struct PopupView: View {
                 reportSize(size)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            // The panel takes key on open, but the *app* never activates, and the active appearance follows the app.
-            // Without this every control here draws in the window-inactive appearance: gray labels and a selected verb
-            // indistinguishable from the rest.
             .environment(\.appearsActive, true)
             .scaleEffect(appeared ? 1 : 0.965)
             .opacity(appeared ? 1 : 0)
-            // Replaced content reshuffles segment ids and delivers no onHover(false) for removed views —
-            // without the reset a stale id paints a phantom highlight on an unrelated chunk.
             .onChange(of: model.text) { hoverWordID = nil }
             .onAppear {
                 if model.isManual { sourceFocused = true }
@@ -106,9 +96,6 @@ struct PopupView: View {
                 truncatedFooter.transition(.opacity)
             }
         }
-        // An opaque window surface carrying glass controls, the way a Notes window does it — the material belongs to the
-        // things floating over the page, never behind its text. The hairline stays even though the window now casts its
-        // own shadow: over a white app the shadow alone leaves the top edge without a contour.
         .background(Color(nsColor: .textBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: PopupTheme.rWindow))
         .overlay(
@@ -160,15 +147,10 @@ struct PopupView: View {
         .padding(.vertical, PopupTheme.padWindow)
     }
 
-    /// One glass capsule with a filled segment marking the choice — the shape the reader's toolbar gets for free from
-    /// `NSSegmentedControl`. Rebuilt here because a borderless non-activating panel can't carry a toolbar, and a plain
-    /// segmented control on an opaque card renders as a flat gray track with no depth at all.
     private func glassSegments<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         HStack(spacing: 2) { content() }
             .padding(3)
             .glassEffect(.regular, in: .capsule)
-            // Same hairline the card draws, for the same reason: glass over an opaque white surface has almost no edge
-            // of its own, so without it the capsule dissolves into the panel.
             .overlay(Capsule().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
     }
 
@@ -180,8 +162,6 @@ struct PopupView: View {
                 .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                // The marker rides on the label, not on the button style: inside one glass shape a per-button style
-                // has no appearance of its own to carry it.
                 .background { if selected { Capsule().fill(.selection) } }
                 .contentShape(Capsule())
         }
@@ -189,7 +169,6 @@ struct PopupView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// The case order is load-bearing — it drives the background prefetch too.
     private var verbPicker: some View {
         glassSegments {
             ForEach(Action.allCases, id: \.self) { action in
@@ -309,7 +288,6 @@ struct PopupView: View {
             return
         }
         model.toneNoteVisible = true
-        // Already fetched for this tone change — show it again for free.
         guard model.toneNoteText.isEmpty else { return }
         guard change.previous != model.text else {
             model.toneNoteText = loc("Tłumaczenie nie zmieniło się po zmianie tonu.", "The translation didn't change with the tone.")
@@ -321,14 +299,12 @@ struct PopupView: View {
         let current = model.text
         Task { @MainActor in
             let note = await fetchToneNote(change.previous, current, change.from, change.to)
-            // A fresh capture or another tone cycle may have moved on while the model ran.
             guard model.toneNoteRequestToken == token, model.toneNoteVisible else { return }
             model.toneNoteText = note
             model.toneNoteLoading = false
         }
     }
 
-    /// The direction is a readout, not a control — it says which way the model translated, and nothing here is clickable.
     private func pill(_ code: String, accent: Bool) -> some View {
         Text(code)
             .font(PopupTheme.fontControl)
@@ -343,11 +319,7 @@ struct PopupView: View {
             .scaleEffect(x: reversed ? -1 : 1, anchor: .center)
     }
 
-    /// Separate circles with room between them, the way the reader's toolbar items sit — HIG asks for enough space
-    /// around a button to tell it apart from its neighbours, and for a hit region a merged capsule can't offer.
     private var headerButtons: some View {
-        // `Button(title:systemImage:)` + `.labelStyle(.iconOnly)` is the documented shape for an icon-only button: the
-        // title never draws but still names the control for VoiceOver, so no separate `.accessibilityLabel` is needed.
         HStack(spacing: 8) {
             if canReplace {
                 Button(loc("Zastąp zaznaczenie tłumaczeniem", "Replace the selection with the translation"),
@@ -425,7 +397,6 @@ struct PopupView: View {
         .frame(width: Self.sourceWidth + paneWidthDelta, alignment: .leading)
     }
 
-    /// Matching header heights keep the source and result labels aligned, including the manual submit capsule.
     private func paneHeader(_ title: String, @ViewBuilder trailing: () -> some View) -> some View {
         HStack(spacing: 6) {
             label(title)
@@ -499,7 +470,6 @@ struct PopupView: View {
         .frame(width: Self.translationWidth + paneWidthDelta, alignment: .leading)
     }
 
-    /// In the result pane's header rather than the toolbar: it acts on the result, and the toolbar is at its width budget.
     @ViewBuilder
     private var speechButton: some View {
         switch model.speech {
@@ -592,8 +562,6 @@ struct PopupView: View {
         .layoutValue(key: FlowItemKindKey.self, value: .word)
     }
 
-    /// A newline-bearing gap becomes a layout line break — collapsing it to " " glued paragraphs into one flow,
-    /// so what the pane showed disagreed with what Copy pasted.
     private func gapView(_ text: String, isWhitespace: Bool) -> some View {
         let breaks = isWhitespace ? text.count(where: \.isNewline) : 0
         return Text(isWhitespace ? " " : text)
@@ -611,8 +579,6 @@ struct PopupView: View {
 
     private func wordView(_ segment: TextSegment) -> some View {
         let selected = model.dropdownVisible && model.selectedWordID == segment.id
-        // The highlight is inset outward instead of padding the text: horizontal padding here widened every word and
-        // showed up as a double space between words and a gap before punctuation.
         return Text(segment.text)
             .font(PopupTheme.fontLead)
             .foregroundStyle(.primary)
@@ -637,7 +603,6 @@ struct PopupView: View {
         loadAlternatives(id: segment.id, word: segment.text)
     }
 
-    /// Alternatives in a translation, synonyms in a correction — the coordinator picks the prompt by action.
     private func loadAlternatives(id: Int, word: String) {
         if let cached = model.altsCache[id] {
             model.alternatives = cached
@@ -668,7 +633,6 @@ struct PopupView: View {
                 label(loc("Poprawiona wersja", "Corrected version"))
                 plainResultText
             } else {
-                // With the diff hidden this is the only copy of the result, so its words open synonyms.
                 wordFlow
             }
         }
@@ -705,8 +669,6 @@ struct PopupView: View {
             ForEach(model.diffParts) { part in
                 switch part {
                 case .same(let id, _):
-                    // Runs come pre-composed from the model: rebuilding them here re-tokenized the whole
-                    // corrected text on every body re-eval, i.e. per mouse move while hovering.
                     ForEach(model.diffSameRuns[id] ?? []) { run in
                         switch run {
                         case .chunk(_, let leading, let word, let trailing):
@@ -733,7 +695,6 @@ struct PopupView: View {
                     .foregroundStyle(.red)
             }
             if !added.isEmpty {
-                // Bold as well as green: colour alone must never be the only channel carrying the change.
                 Text(added)
                     .fontWeight(.semibold)
                     .foregroundStyle(.green)
@@ -756,8 +717,6 @@ struct PopupView: View {
         .onTapGesture { onTapFixChange(id: id, before: removed, after: added) }
     }
 
-    /// A correction that added a word opens its synonyms, with the reason one row up; one that only removed text or
-    /// changed punctuation has nothing to look up and opens straight onto the reason.
     private func onTapFixChange(id: Int, before: String, after: String) {
         guard !model.diffHidden else { return }
         guard PopupModel.hasWord(after) else {
@@ -770,9 +729,6 @@ struct PopupView: View {
         loadAlternatives(id: id, word: word)
     }
 
-    /// The dropdown lives in its own child window now, so this view's only job is to hand the controller the clicked
-    /// word's rect in the window's coordinate space. Reported from a background layer, not an overlay, so it can never
-    /// intercept a click meant for the word underneath.
     @ViewBuilder
     private func anchorReporter(anchors: [Int: Anchor<CGRect>]) -> some View {
         GeometryReader { proxy in
@@ -811,10 +767,7 @@ struct PopupView: View {
     }
 }
 
-/// Placeholder bars while the model works. The system's own placeholder redaction replaced a hand-rolled shimmer whose
-/// additive white sweep only read correctly in light mode and never followed the panel's resizable width.
 private struct SkeletonView: View {
-    /// Trailing insets in points, not a horizontal scale: scaling the drawn bar squashes its corner radius with it.
     private let trailingInsets: [CGFloat] = [0, 40, 16, 96]
 
     var body: some View {

@@ -23,7 +23,6 @@ final class OllamaModelLister: ModelListing {
         return try JSONDecoder().decode(TagsResponse.self, from: data).models.map(\.name)
     }
 
-    /// Models resident in memory right now (`/api/ps`), with the moment Ollama plans to unload each.
     func loadedModels() async throws -> [LoadedModel] {
         let psURL = try await endpointProvider().deletingLastPathComponent().appendingPathComponent("ps")
         let request = URLRequest(url: psURL, cachePolicy: .reloadIgnoringLocalCacheData)
@@ -36,7 +35,6 @@ final class OllamaModelLister: ModelListing {
         }
     }
 
-    /// Ollama stamps 5–6 fractional digits, which ISO8601DateFormatter rejects — the seconds are precision enough.
     nonisolated static func parseDate(_ raw: String) -> Date? {
         ISO8601DateFormatter().date(from: raw.replacing(/\.\d+/, with: ""))
     }

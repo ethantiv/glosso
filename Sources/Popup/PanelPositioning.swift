@@ -25,7 +25,6 @@ enum PanelPositioning {
         if clamped.x > maxX { clamped.x = maxX }
         if clamped.x < screenFrame.minX { clamped.x = screenFrame.minX }
 
-        // top-left y is the panel's top edge; the bottom edge sits height below it.
         let minTopY = screenFrame.minY + panelSize.height
         if clamped.y < minTopY { clamped.y = minTopY }
         if clamped.y > screenFrame.maxY { clamped.y = screenFrame.maxY }
