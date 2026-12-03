@@ -80,7 +80,7 @@ Storage goes through the `ReaderRepository` actor: `ReaderCache` (Caches directo
 - `Popup/` holds the floating `NSPanel` (`TranslationPopupController`, `FloatingPanel`) and the Translator… window.
 - `Engine/` finds or downloads the Ollama binary and pulls models.
 - `Settings/` contains `SettingsStore`, which is `@Observable` and UserDefaults-backed. API keys are stored in the Keychain through `APIKeyStore`, one account per provider. The module also holds onboarding.
-- `Speech/` reads text aloud: one shared `Narrator` (so the popup and the reader never overlap) streams PCM from `OllamaSpeechClient` into `PCMStreamPlayer`.
+- `Speech/` reads text aloud: one shared `Narrator` (so the popup and the reader never overlap) streams PCM from `OllamaSpeechClient` into `PCMStreamPlayer`. `SettingsStore.speechEnabled` (a missing key reads as on) hides every speech control and stops the narrator; AppKit parts can't observe the store, so they get the change through `onSpeechEnabledChange`.
 - `Update/` checks GitHub `releases/latest`; `Notify/` posts user notifications.
 
 **Bundled JS**: any `.js` file must be listed in `project.yml` with `buildPhase: resources`, because XcodeGen otherwise tries to compile it. A `.js` under `Sources/` must also go in the `Sources` entry's `excludes` (see `ReaderSanitizer.js`). `Vendor/` holds Readability.js and DOMPurify.
