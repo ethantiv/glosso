@@ -197,6 +197,6 @@ private final class Waits: @unchecked Sendable {
 
     @Test func tokenEstimateOvershootsRatherThanUndershoots() {
         #expect(GeminiRateLimiter.estimateTokens("") == 1)
-        #expect(GeminiRateLimiter.estimateTokens(String(repeating: "a", count: 400)) == 100)
+        #expect(GeminiRateLimiter.estimateTokens(String(repeating: "a", count: 400)) == 200)
     }
 }

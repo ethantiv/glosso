@@ -56,7 +56,7 @@ actor GeminiRateLimiter {
     }
 
     static func estimateTokens(_ prompt: String) -> Int {
-        max(1, prompt.utf8.count / 4)
+        max(1, (prompt.utf8.count + 1) / 2)
     }
 
     func acquire(estimatedTokens: Int, model: String) async throws -> Ticket {
